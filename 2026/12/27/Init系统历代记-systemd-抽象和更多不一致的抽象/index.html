@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha256-XOqroi11tY4EFQMR9ZYwZWKj5ZXiftSx36RRuC3anlA=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"blog.icku.eu.org","root":"/","images":"/images","scheme":"Muse","darkmode":false,"version":"8.20.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js"></script>
+
+    <meta name="description" content="搞清楚了令人疯狂的单元间“依赖”后，我们就可以展开对各种不同单元作为对象本身的特点以及针对不同依赖关系的独特行为了。 我们前面已经提到过，单元这个概念是高度不内聚的，不同类型的单元有不同的来源、不同的状态空间、不同的方法集合，对同一个依赖指令的反应也可能截然不同。systemd 用一个统一的名词“单元”来命名一系列差异巨大的对象，用一套形式上统一的指令来操作它们——但统一的名字不等于统一的行为。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Init系统历代记-systemd-抽象和更多不一致的抽象">
+<meta property="og:url" content="https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E6%8A%BD%E8%B1%A1%E5%92%8C%E6%9B%B4%E5%A4%9A%E4%B8%8D%E4%B8%80%E8%87%B4%E7%9A%84%E6%8A%BD%E8%B1%A1/index.html">
+<meta property="og:site_name" content="Mokumesei Manor">
+<meta property="og:description" content="搞清楚了令人疯狂的单元间“依赖”后，我们就可以展开对各种不同单元作为对象本身的特点以及针对不同依赖关系的独特行为了。 我们前面已经提到过，单元这个概念是高度不内聚的，不同类型的单元有不同的来源、不同的状态空间、不同的方法集合，对同一个依赖指令的反应也可能截然不同。systemd 用一个统一的名词“单元”来命名一系列差异巨大的对象，用一套形式上统一的指令来操作它们——但统一的名字不等于统一的行为。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-27T15:25:00.000Z">
+<meta property="article:modified_time" content="2026-12-27T15:27:20.936Z">
+<meta property="article:author" content="Kwok &quot;Molten_Armor&quot; Guy">
+<meta property="article:tag" content="systemd">
+<meta property="article:tag" content="系统启动">
+<meta property="article:tag" content="init">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E6%8A%BD%E8%B1%A1%E5%92%8C%E6%9B%B4%E5%A4%9A%E4%B8%8D%E4%B8%80%E8%87%B4%E7%9A%84%E6%8A%BD%E8%B1%A1/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E6%8A%BD%E8%B1%A1%E5%92%8C%E6%9B%B4%E5%A4%9A%E4%B8%8D%E4%B8%80%E8%87%B4%E7%9A%84%E6%8A%BD%E8%B1%A1/","path":"2026/12/27/Init系统历代记-systemd-抽象和更多不一致的抽象/","title":"Init系统历代记-systemd-抽象和更多不一致的抽象"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Init系统历代记-systemd-抽象和更多不一致的抽象 | Mokumesei Manor</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Mokumesei Manor</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#mount%E5%8D%95%E5%85%83%E4%B8%8E-swap%E5%8D%95%E5%85%83%EF%BC%9A%E5%8F%8C%E9%87%8D%E4%BA%BA%E6%A0%BC"><span class="nav-number">1.</span> <span class="nav-text">.mount单元与.swap单元：双重人格</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#device%E5%8D%95%E5%85%83%EF%BC%9A%E5%BD%BB%E5%BA%95%E7%9A%84%E5%BC%82%E8%B4%A8%E5%8C%96"><span class="nav-number">2.</span> <span class="nav-text">.device单元：彻底的异质化</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#scope%E5%8D%95%E5%85%83%EF%BC%9A%E8%87%AA%E6%88%91%E5%88%9B%E5%BB%BA"><span class="nav-number">3.</span> <span class="nav-text">.scope单元：自我创建</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#slice%E5%8D%95%E5%85%83%EF%BC%9A%E5%8F%8D%E5%90%91%E7%9A%84%E5%88%9B%E5%BB%BA%E9%80%BB%E8%BE%91"><span class="nav-number">4.</span> <span class="nav-text">.slice单元：反向的创建逻辑</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#target%E5%8D%95%E5%85%83%EF%BC%9A%E4%B8%8D%E5%BA%94%E8%AF%A5%E5%AD%98%E5%9C%A8%E7%9A%84%E5%AD%98%E5%9C%A8"><span class="nav-number">5.</span> <span class="nav-text">.target单元：不应该存在的存在</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%8A%A8%E6%80%81%E7%9A%84%E6%9D%A5%E6%BA%90%EF%BC%9A%E7%94%9F%E6%88%90%E5%99%A8%EF%BC%88Generator%EF%BC%89"><span class="nav-number">6.</span> <span class="nav-text">动态的来源：生成器（Generator）</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#SysV-%E5%85%BC%E5%AE%B9%EF%BC%9A%E7%94%9F%E6%88%90%E5%99%A8%E7%9A%84%E6%9C%80%E5%A4%A7%E5%AE%A2%E6%88%B7"><span class="nav-number">6.1.</span> <span class="nav-text">SysV 兼容：生成器的最大客户</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BC%9A%E8%BF%99%E6%A0%B7%EF%BC%9F"><span class="nav-number">7.</span> <span class="nav-text">为什么会这样？</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">Kwok "Molten_Armor" Guy</p>
+  <div class="site-description" itemprop="description">Just another blog about Linux, systemd, and something more.</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">44</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">18</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">54</span>
+        <span class="site-state-item-name">标签</span>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/MoltenArmor" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;MoltenArmor" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:kwokjuy@163.com" title="E-Mail → mailto:kwokjuy@163.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E6%8A%BD%E8%B1%A1%E5%92%8C%E6%9B%B4%E5%A4%9A%E4%B8%8D%E4%B8%80%E8%87%B4%E7%9A%84%E6%8A%BD%E8%B1%A1/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="Kwok "Molten_Armor" Guy">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Mokumesei Manor">
+      <meta itemprop="description" content="Just another blog about Linux, systemd, and something more.">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Init系统历代记-systemd-抽象和更多不一致的抽象 | Mokumesei Manor">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Init系统历代记-systemd-抽象和更多不一致的抽象
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-27 23:25:00 / 修改时间：23:27:20" itemprop="dateCreated datePublished" datetime="2026-12-27T23:25:00+08:00">2026-12-27</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/systemd/" itemprop="url" rel="index"><span itemprop="name">systemd</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/systemd/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">Init系统历代记</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>搞清楚了令人疯狂的单元间“依赖”后，我们就可以展开对各种不同单元作为对象本身的特点以及针对不同依赖关系的独特行为了。</p>
+<p>我们前面已经提到过，单元这个概念是高度<strong>不内聚</strong>的，不同类型的单元有不同的来源、不同的状态空间、不同的方法集合，对同一个依赖指令的反应也可能截然不同。systemd 用一个统一的名词“单元”来命名一系列差异巨大的对象，用一套形式上统一的指令来操作它们——但统一的名字不等于统一的行为。</p>
+<span id="more"></span>
+
+<h1 id="mount单元与-swap单元：双重人格"><a href="#mount单元与-swap单元：双重人格" class="headerlink" title=".mount单元与.swap单元：双重人格"></a><code>.mount</code>单元与<code>.swap</code>单元：双重人格</h1><p>挂载单元是理解单元来源差异的最佳起点，因为它有两种截然不同的出身，并且这两种出身直接决定了它们的行为。</p>
+<p>第一种来源是<strong>内核</strong>。systemd 会持续监控 <code>/proc/self/mountinfo</code>，当发现新的挂载点时，自动为其创建对应的挂载单元。这种挂载单元是 systemd <strong>被动追踪</strong>的——它不是 systemd 主动执行挂载并创建的，systemd 只是观察到了它的存在，并为其维护一个状态机。这种情况下，为该挂载单元编写 Drop-in 配置文件是没有意义的，因为 systemd 并不控制挂载过程本身。</p>
+<p>第二种来源是<strong>用户显式编写的<code>.mount</code>单元文件</strong>。这种单元会让 systemd 在启动它时主动调用<code>util-linux</code>中的 <code>/bin/mount</code> 二进制程序（在 D-Bus 属性中可以通过<code>ExecMount</code>观察到这一点），此时 systemd 是<strong>主动管理者</strong>，Drop-in 文件自然也就有了意义。</p>
+<p>两种来源，同一个状态机，同一套依赖指令。这种双重人格直接导致了一个臭名昭著的长期问题——<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/issues/13674">挂载风暴（Mount Storm）</a>。当大量挂载事件密集发生时（例如在 NFS 或 FUSE 环境中），systemd 被动追踪<code>/proc/self/mountinfo</code>的逻辑会疯狂地为每个挂载事件创建和更新单元状态，轻易地让一台机器陷入拒绝服务状态。此外，挂载单元直到现在<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/issues/13871">也没有</a>提供独立的启动和停止超时机制，即使一些人认为这对 NFS 的挂载目标有很大意义。</p>
+<p>Swap 单元与挂载单元几乎对称：它可以由对<code>/proc/swaps</code>的监听自动生成，也可以通过<code>.swap</code>单元文件显式定义（后者会让 systemd 调用 <code>/sbin/swapon</code>）。双重来源带来的双重人格，以及由此产生的行为差异，与挂载单元如出一辙。</p>
+<h1 id="device单元：彻底的异质化"><a href="#device单元：彻底的异质化" class="headerlink" title=".device单元：彻底的异质化"></a><code>.device</code>单元：彻底的异质化</h1><p>如果说挂载单元是”双重人格“，那么设备单元就是<strong>彻底的异类</strong>——它几乎违反了“单元”这个抽象所暗示的每一条假设。</p>
+<p>设备单元的主要来源是 <strong>Udev 标签</strong>。当 Udev 处理设备事件并为设备打上<code>systemd</code>标签时，systemd 就会为其创建对应的设备单元。这使得 Udev 在某种意义上成为了设备单元的“依赖”——没有 Udev 的配合，设备单元根本就不会出现。</p>
+<p>然而，设备单元的真正特殊性在于它对整个作业系统的关系。回忆上一章提到的三个原语框架：</p>
+<table>
+<thead>
+<tr>
+<th>原语</th>
+<th>设备单元的表现</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>作业传播</td>
+<td>设备单元的 Vtable 中<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/device.c#L1247">没有 <code>start()</code> 函数</a>，向设备单元传播启动或停止作业实质上<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/job.c#L878">什么也不做，仅等待设备出现或超时</a></td>
+</tr>
+<tr>
+<td>作业结果检查</td>
+<td>由于作业本身无行为，结果检查的意义也大打折扣</td>
+</tr>
+<tr>
+<td>状态变化检测</td>
+<td><strong>唯一真正起作用的原语。</strong> 设备单元的状态转换是<strong>瞬时的</strong>（由 Udev 事件直接触发），不经过<code>starting</code>&#x2F;<code>stopping</code>中间状态</td>
+</tr>
+</tbody></table>
+<p>这直接解释了为什么不同的依赖指令在设备单元上表现截然不同：</p>
+<ul>
+<li><strong><code>PartOf=</code>无效</strong>——<code>PartOf=</code>的功能是反向传播停止作业，但设备单元永远不会经历<code>stopping</code>状态（它直接从<code>active</code>跳到<code>inactive</code>），反向停止传播根本无从触发。</li>
+<li><strong><code>BindsTo=</code>有效</strong>——<code>BindsTo=</code>的状态变化检测功能不依赖作业系统，它直接监测单元的活动状态变化，这正是设备单元唯一可靠的语义层。</li>
+<li><strong><code>Before=</code>&#x2F;<code>After=</code>不受支持</strong>——排序依赖的前提是作业存在，而设备单元的作业没有实际行为，排序一个不做事的作业没有意义。</li>
+</ul>
+<p>另一件值得一提的事情是，设备单元没有失败状态（<code>u-&gt;can_fail</code>未被设为<code>true</code>）。</p>
+<h1 id="scope单元：自我创建"><a href="#scope单元：自我创建" class="headerlink" title=".scope单元：自我创建"></a><code>.scope</code>单元：自我创建</h1><p>到目前为止，我们讨论的单元来源都是“被某种外部机制创建”的——单元文件被 Manager 加载，<code>/proc</code>文件系统被 Manager 监控，Udev 事件被 Manager 接收。作用域单元（Scope Unit）打破了这个模式：它是由<strong>外部进程通过 D-Bus 调用<code>StartTransientUnit()</code>接口自行创建</strong>的。</p>
+<p>这意味着作用域单元的诞生完全不经过任何 Manager 主动加载单元文件的流程——它从 D-Bus 消息中直接实例化。典型的例子是<code>systemd-run</code>命令创建的临时 Scope，以及<code>systemd-logind</code>为每个用户会话创建的会话作用域（<code>session-X.scope</code>）。</p>
+<p>作用域单元还有两个独特的限制：第一，它只能被启动一次（<code>once_only</code>被设为<code>true</code>，systemd 甚至专门为此设置了一个特殊的作业结果<code>JOB_ONCE</code>）。第二，它不支持任何<code>Exec*=</code>指令，这就导致它有一种特殊的停止逻辑：如果创建作用域单元时传递了<code>Controller=</code>，那么停止时 Manager 会向<code>Controller=</code>指定的 D-Bus 总线名发送一个 <code>RequestStop</code> D-Bus 信号，请求其自行优雅地终止作用域内的进程，随后等待 CGroup 变空，如果超时，那么直接向 CGroup 内所有进程发送 <code>SIGKILL</code>；如果没有设置<code>Controller=</code>，那么回退到默认行为：直接向 CGroup 内所有进程发送 <code>SIGTERM</code>，超时后升级为 <code>SIGKILL</code>。</p>
+<p><code>init.scope</code>单元在 systemd 内部被标记为 <a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.c#L2986"><code>perpetual</code></a>），这意味着它是长期存在的单元，停止作业会直接被拒绝。</p>
+<h1 id="slice单元：反向的创建逻辑"><a href="#slice单元：反向的创建逻辑" class="headerlink" title=".slice单元：反向的创建逻辑"></a><code>.slice</code>单元：反向的创建逻辑</h1><p>与<code>.scope</code>单元的自我创建不同，<code>.slice</code>单元的来源就更加“隐蔽”了。</p>
+<p>当然，用户可以显式编写<code>.slice</code>单元文件来创建 Slice 单元。但更常见的情况是：用户在其他单元文件中使用了<code>Slice=</code>指令，<strong>由这些“子”单元反向声明自己所属的 Slice</strong>。如果 Manager 发现对应的 Slice 单元尚不存在，就会自动创建它。</p>
+<p>这是一种<strong>反向的创建逻辑</strong>——不是 Slice 声明“我包含哪些单元”，而是其他单元声明“我属于哪个 Slice”，Slice 作为被引用的结果而诞生。这与传统的容器&#x2F;成员关系是颠倒的，用户如果带着“先创建容器，再往里放东西”的心智模型来理解 Slice，很容易会产生困惑。</p>
+<p>与 <code>init.scope</code> 单元类似，<code>-.slice</code> 和 <code>system.slice</code> 这两个单元也是长期存在的（<code>perpetual</code>），无法被停止。但奇怪的是，<strong>作用域单元有<code>JOB_ONCE</code>的限制（只能启动一次），而 Slice 单元却没有</strong>——这种不对称并没有明显的技术理由。</p>
+<h1 id="target单元：不应该存在的存在"><a href="#target单元：不应该存在的存在" class="headerlink" title=".target单元：不应该存在的存在"></a><code>.target</code>单元：不应该存在的存在</h1><p>目标单元（Target Unit）在 systemd 的单元类型中占据着一个特殊而尴尬的位置。</p>
+<p>如果你仔细阅读了前面提到过的 systemd 的定义，你就会意识到：在 systemd 的原始愿景中，套接字激活应当彻底消除显式依赖的必要性。在那个蓝图里，<strong>目标单元根本不应该存在</strong>。波特林本人在 2011 年亲口说过：</p>
+<blockquote>
+<p>我认为，这些目标（Target）单元实际上是在一个并非所有守护进程都可以通过<strong>套接字激活</strong>的情况下的<strong>权宜之计</strong>。</p>
+</blockquote>
+<p>然而，当原始愿景未能完全实现后，目标单元从权宜之计变成了永久建筑——它成为了 Runlevel 的精神继承者，成为了依赖图的锚点，成为了用户理解系统状态的主要工具。</p>
+<p>目标单元本身几乎不做任何事——它没有封装任何进程，没有管理任何资源。它的唯一功能是作为一个<strong>同步点</strong>，把一组相关的单元聚拢在一起。但它在依赖行为上却有一个令人意外的特殊性：目标单元会自动获得所有<code>Wants=</code>、<code>PartOf=</code>或<code>Requisite=</code>列出的单元的<code>After=</code>依赖——换句话说，<strong>顺序依赖和需求依赖在目标单元上恰恰是耦合的</strong>，尽管对于其他所有单元类型来说它们是正交的。<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/issues/13847">这一行为</a>进一步加深了“依赖”语义的不一致性。</p>
+<p>此外，目标单元和设备单元一样没有失败状态，因此不能成为<code>OnFailure=</code>依赖的来源。然而，上游 systemd 在<code>local-fs.target</code>等目标单元文件中提供了<code>OnFailure=</code>指令长达多年——而目标单元同样没有失败状态。也就是说，<strong>这个指令根本不会起到任何作用</strong>，直到 <a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/pull/14787">systemd-245</a> 才被删掉。</p>
+<h1 id="动态的来源：生成器（Generator）"><a href="#动态的来源：生成器（Generator）" class="headerlink" title="动态的来源：生成器（Generator）"></a>动态的来源：生成器（Generator）</h1><p>到目前为止，我们讨论的单元来源虽然各不相同，但至少在系统运行的某个时间点上是<strong>可以枚举的</strong>——单元文件在磁盘上，<code>/proc</code>在内核中，Udev 事件来自硬件。但 systemd 还有一种更动态的单元来源：<strong>生成器</strong>。</p>
+<p>生成器是一些在 Manager 加载或重载（<code>daemon-reload</code>）单元到内存中时会运行的小程序，它们的输出是单元文件——换句话说，生成器<strong>在运行时动态创建单元的定义</strong>。Manager 随后加载这些动态生成的单元文件，就像加载磁盘上的普通单元文件一样。</p>
+<p>这意味着系统上实际存在的单元集合在每次 Manager 进行加载时可能是不同的，取决于生成器的运行结果。生成器的输入可以是内核命令行参数、<code>/etc/fstab</code>、<code>/etc/crypttab</code>，甚至是任意的外部数据源。</p>
+<p>为什么要讲这个？因为我们要提到：</p>
+<h2 id="SysV-兼容：生成器的最大客户"><a href="#SysV-兼容：生成器的最大客户" class="headerlink" title="SysV 兼容：生成器的最大客户"></a>SysV 兼容：生成器的最大客户</h2><p>systemd 的 SysV 兼容性——即在 systemd 上运行传统的 Init 脚本的手段——就是通过一个名为 <code>systemd-sysv-generator</code> 的生成器实现的。</p>
+<p>这个生成器在启动时会扫描<code>/etc/init.d/</code>目录下的传统 Init 脚本，为每一个找到的脚本<strong>动态生成一个对应的<code>.service</code>单元</strong>。生成的单元文件中，<code>ExecStart=</code>指向原始的 Init 脚本并附带<code>start</code>参数，<code>ExecStop=</code>指向同一个脚本并附带<code>stop</code>参数。如果 Init 脚本中包含 LSB 头（还记得之前在分析 SysV Init 时讨论过的<code>Provides:</code>、<code>Required-Start:</code>等元信息吗？），生成器还会尝试将它们翻译为 systemd 的依赖指令。</p>
+<p>这就是为什么当你在一个 systemd 系统上使用<code>systemctl status</code>查看某些老旧的系统服务时，会看到它们的单元文件路径不在<code>/usr/lib/systemd/system/</code>下，而在<code>/run/systemd/generator.late/</code>下——它们是生成器在本次启动过程中临时创建的。</p>
+<p>这些动态生成的<code>.service</code>单元在形式上与手动编写的<code>.service</code>单元完全相同——它们经过同样的事务构建、同样的作业传播、同样的依赖解析。但它们的来源是一段 Shell 脚本的元信息，而不是系统管理员精心编写的声明。<strong>统一的抽象将完全不同的来源压扁到了同一个平面上</strong>，而 Manager 对这种差异一无所知。</p>
+<h1 id="为什么会这样？"><a href="#为什么会这样？" class="headerlink" title="为什么会这样？"></a>为什么会这样？</h1><p>这种状况回到了我们在前面中提出的核心定义：systemd 是一个对象管理系统，而“单元”是它唯一的对象类型。但我们的分析揭示了这个定义背后的张力——<strong>用一个名字称呼所有东西的代价，是所有东西都可能在你最意想不到的地方表现出不同的行为</strong>。</p>
+<p>从被动追踪的内核挂载点，到 Udev 驱动的设备，到外部进程通过 D-Bus 自行创建的作用域，到被子单元反向声明出来的 Slice，到本不应存在的 Target，在到生成器在每次启动时临时捏造的 SysV 兼容服务——它们都叫“单元”，都有“活动状态”，都可以参与“依赖”关系编排。但每一种的行为细节都是独特的，每一种对依赖指令的反应都可能不同，每一种和其他类型的交互都可能产生意料之外的结果。</p>
+<p><strong>“单元”这个抽象不断碰壁、不断遭遇失败，这不是偶然的——我们对真实世界的抽象从来都没有真正成功过，而“单元”也无非只是给混乱的系统能力起了一个名字</strong>。如果用软件工程的教条去审视，这堪称一次教科书级别的抽象灾难；但从系统工程的落地实践来看，它对失败的韧性恰恰证明了这是一个无可争议的成功模型——<strong>这是辩证法的胜利</strong>。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/systemd/" rel="tag"># systemd</a>
+              <a href="/tags/%E7%B3%BB%E7%BB%9F%E5%90%AF%E5%8A%A8/" rel="tag"># 系统启动</a>
+              <a href="/tags/init/" rel="tag"># init</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E4%BE%9D%E8%B5%96%E7%9A%84%E5%9C%B0%E7%8B%B1/" rel="prev" title="Init系统历代记-systemd-依赖的地狱">
+                  <i class="fa fa-angle-left"></i> Init系统历代记-systemd-依赖的地狱
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Kwok "Molten_Armor" Guy</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/muse/" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/schemes/muse.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  
+
+
+
+
+
+
+  
+
+
+
+
+
+</body>
+</html>

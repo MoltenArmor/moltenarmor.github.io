@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha256-XOqroi11tY4EFQMR9ZYwZWKj5ZXiftSx36RRuC3anlA=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"blog.icku.eu.org","root":"/","images":"/images","scheme":"Muse","darkmode":false,"version":"8.20.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js"></script>
+
+    <meta name="description" content="从官方文档，代码注释，甚至是一部分核心开发人员的信念中，我们都能看出 systemd 希望用户纯粹按照单元和单元间的关系理解系统的依赖模型。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Init系统历代记-systemd-依赖的地狱">
+<meta property="og:url" content="https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E4%BE%9D%E8%B5%96%E7%9A%84%E5%9C%B0%E7%8B%B1/index.html">
+<meta property="og:site_name" content="Mokumesei Manor">
+<meta property="og:description" content="从官方文档，代码注释，甚至是一部分核心开发人员的信念中，我们都能看出 systemd 希望用户纯粹按照单元和单元间的关系理解系统的依赖模型。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-27T15:24:00.000Z">
+<meta property="article:modified_time" content="2026-12-27T15:27:20.931Z">
+<meta property="article:author" content="Kwok &quot;Molten_Armor&quot; Guy">
+<meta property="article:tag" content="systemd">
+<meta property="article:tag" content="系统启动">
+<meta property="article:tag" content="init">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E4%BE%9D%E8%B5%96%E7%9A%84%E5%9C%B0%E7%8B%B1/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E4%BE%9D%E8%B5%96%E7%9A%84%E5%9C%B0%E7%8B%B1/","path":"2026/12/27/Init系统历代记-systemd-依赖的地狱/","title":"Init系统历代记-systemd-依赖的地狱"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Init系统历代记-systemd-依赖的地狱 | Mokumesei Manor</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Mokumesei Manor</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-overview-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">Kwok "Molten_Armor" Guy</p>
+  <div class="site-description" itemprop="description">Just another blog about Linux, systemd, and something more.</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">44</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">18</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">54</span>
+        <span class="site-state-item-name">标签</span>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/MoltenArmor" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;MoltenArmor" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:kwokjuy@163.com" title="E-Mail → mailto:kwokjuy@163.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://blog.icku.eu.org/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E4%BE%9D%E8%B5%96%E7%9A%84%E5%9C%B0%E7%8B%B1/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="Kwok "Molten_Armor" Guy">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Mokumesei Manor">
+      <meta itemprop="description" content="Just another blog about Linux, systemd, and something more.">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Init系统历代记-systemd-依赖的地狱 | Mokumesei Manor">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Init系统历代记-systemd-依赖的地狱
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-27 23:24:00 / 修改时间：23:27:20" itemprop="dateCreated datePublished" datetime="2026-12-27T23:24:00+08:00">2026-12-27</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/systemd/" itemprop="url" rel="index"><span itemprop="name">systemd</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/systemd/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">Init系统历代记</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>从官方文档，代码注释，甚至是一部分核心开发人员的信念中，我们都能看出 systemd 希望用户纯粹按照<strong>单元和单元间</strong>的关系理解系统的依赖模型。</p>
+<span id="more"></span>
+
+<p>但是，<strong>事实并非如此</strong>，systemd 所谓的“依赖关系”究竟是建立在单元层面上，还是建立在作业层面上，这件事其实相当模糊，因为我们会发现：</p>
+<ol>
+<li><strong>作业执行成功未必意味着单元会达到预期状态</strong>，<code>Type=simple</code>的<code>.service</code>单元的启动作业总是会成功，并导致<code>Requires=</code>依赖被满足，但是单元却未必会达到<code>active</code>的活动状态。</li>
+<li><strong>单元发生状态转换未必意味着存在作业</strong>，<code>.device</code>单元会通过 Udev 的热插拔事件变为<code>active</code>状态或<code>inactive</code>状态，然而这个过程是<strong>突然</strong>的，没有作业参与，也就是说，<code>.device</code>单元根本不存在<code>stopping</code>、<code>starting</code>这类活动状态。当一个<code>.device</code>单元突然由<code>active</code>变成<code>inactive</code>时，它仍然会触发<code>Requires=</code>依赖的单元被停止。<ul>
+<li>systemd <strong>不会向事务中添加<code>.device</code>单元的启动、停止作业</strong>，但是却允许用户手动（通过<code>systemctl</code>）触发，然而<code>.device</code>单元根本没有启动和停止方法，<strong>这会导致用户触发的作业及其依赖根本无行为</strong>，仅仅只是等待设备连接或超时。这说明调用一个单元的启动方法，与为其入队一个启动作业，是两个截然不同的操作。一个单元的 Vtable 中是否具备启动方法，和能否为其入队启动作业，完全是两回事。</li>
+</ul>
+</li>
+</ol>
+<p>事实上，不仅是 systemd，大部分用户本身对依赖的概念都是模糊不清的。</p>
+<p>传统软件工程的理念下，软件与软件的依赖是一种相对简单的静态存在性检查：B 包依赖 A 包，那么只需要在安装 B 包之前安装 A 包即可，这种场景下，顺序关系和需求关系是对齐的，<strong>因为开发人员假定文件系统的写入不存在问题，而且这整个过程是可打断、可恢复的</strong>。</p>
+<p>但是，同样的概念是没有办法原封不动地搬到系统领域的。B 服务依赖 A 服务这句话存在着严重的歧义：也许<strong>是 B 在启动时需要传播启动作业到 A</strong>，也许<strong>是 B 必须在 A 的启动作业执行完成后才启动</strong>，也许<strong>是 B 在处于运行状态时必须确保 A 也处于运行状态</strong>。这三种情况的意义是不同的，归根结底，其原因在于一个服务的启动行为是一个动态的过程，缺乏原子性（要么成功，要么无影响）和确定性保证（确保能成功），而且从宏观上看，整个系统的初始化过程是<strong>不可打断和恢复</strong>的。</p>
+<p>因此，我们不妨抛弃所谓的“依赖”的想法，既然 Manager 作业的触发通常可以分为三种情况：</p>
+<ol>
+<li>被用户通过 D-Bus 请求触发。</li>
+<li>被别的作业通过传播关系加入事务。</li>
+<li>被非作业（systemd 内部实际上将其标记为<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.c#L2654">“意外”（<code>unexpected</code>）的</a>）的单元状态变化触发。</li>
+<li>（当然，还存在一些其他的可能性，比如用户在单元文件中启动另一个单元）。</li>
+</ol>
+<p>我们就可以纯粹从三种事件关系来分析 systemd 的“依赖”指令：</p>
+<ol>
+<li>作业传播。</li>
+<li>作业结果检查。</li>
+<li>单元状态变化检测。</li>
+</ol>
+<p>从这一角度看，<code>Wants=</code>实际上就是一个无条件的启动作业传播，它不会把“单元未找到”、“单元被屏蔽”或“作业类型不适用”这些情况视为错误，并且无论如何都不会导致当前单元的启动作业失败，<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/transaction.c#L1045">根据<code>transaction.c</code>中的注释所言，这就是故意的</a>。它也不具备除了传播启动作业以外的任何功能。</p>
+<p><code>Requires=</code>具有三种不同的效果：它会在启动当前单元时<strong>传播启动作业</strong>到列出的单元，在停止列出的单元时<strong>反向传播停止作业</strong>到当前单元，并在<strong>作业结果</strong>检查不通过（<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/job.c#L1046">不是<code>JOB_DONE</code>的情况下</a>）的情况下使列出单元的<strong>启动作业</strong>以<code>JOB_DEPENDENCY</code>的结果<strong>失败</strong>。</p>
+<p>但是，<strong>要使作业置为失败的前提是作业存在</strong>，如果<strong>当前单元</strong>的启动作业在<strong>列出单元（依赖目标）</strong>的启动作业执行<strong>完成之前就先结束了</strong>，<strong>那么<code>Requires=</code>的作业结果检查机制就不会起作用</strong>，这就是它经常与<code>After=</code>一起使用的根本原因，<code>After=</code>会使得当前单元的作业强制等待列出单元上的启动作业全部执行完成并返回作业结果后（对于停止作业，则相反）才执行，在没有<code>After=</code>的情况下，<strong>由于单元的启动作业会是并行执行的，能否进行作业结果检查就完全是不可预料的</strong>。</p>
+<p>systemd v249 加入的<code>Upholds=</code>指令是这种分析方式的另一个有力论证。这一指令在作业传播方面和<code>Wants=</code>一致，但是，同时，还会持续监测列出单元的状态，一旦发生活动状态变化，无论该变化是否为意外的（这使得它很特殊，<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/issues/35636">这一设计导致频繁有用户询问为什么服务停不掉</a>），那么均立刻为其入队一个启动作业。</p>
+<p><code>PartOf=</code>拆分了<code>Requires=</code>，只保留了<strong>反向传播停止和重启作业</strong>的功能。它不会像<code>Wants=</code>和<code>Requires=</code>那样传播启动作业，也不会对单元的活动状态进行监测。它是唯一一个只对用户暴露反向逻辑的指令，它的正向等价物<code>ConsistsOf=</code>对用户是不可用的。</p>
+<p><code>BindsTo=</code>的功能则是<code>Requires=</code>的超集，它会传播显式的启动作业，反向传播显式的停止和重启作业，还会在列出单元的活动状态发生<strong>意外的</strong>变化时触发隐式作业以停止当前单元。</p>
+<p>最后，<code>Requisite=</code>实际上提供的也是作业传播和作业结果检查的功能，不过，它会在当前单元启动时传播<code>is-active</code>作业，以确认列出单元的活动状态。和<code>Requires=</code>出于相同的原因，该指令也通常应当和<code>After=</code>一起使用。</p>
+<p>这些指令充分说明了 systemd 的这些指令并不是累加性的，也不是我们之前提到的那种静态约束或“检查”。将这些指令组合在一起，它们的行为会互相影响、互相覆盖或取代，而不是单纯地施加“更多”的约束，因为所有这些指令的功能都是粗粒度的、动态的。</p>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/systemd/" rel="tag"># systemd</a>
+              <a href="/tags/%E7%B3%BB%E7%BB%9F%E5%90%AF%E5%8A%A8/" rel="tag"># 系统启动</a>
+              <a href="/tags/init/" rel="tag"># init</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E5%AE%9A%E4%B9%89/" rel="prev" title="Init系统历代记-systemd-定义">
+                  <i class="fa fa-angle-left"></i> Init系统历代记-systemd-定义
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E6%8A%BD%E8%B1%A1%E5%92%8C%E6%9B%B4%E5%A4%9A%E4%B8%8D%E4%B8%80%E8%87%B4%E7%9A%84%E6%8A%BD%E8%B1%A1/" rel="next" title="Init系统历代记-systemd-抽象和更多不一致的抽象">
+                  Init系统历代记-systemd-抽象和更多不一致的抽象 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Kwok "Molten_Armor" Guy</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/muse/" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/schemes/muse.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  
+
+
+
+
+
+
+  
+
+
+
+
+
+</body>
+</html>
