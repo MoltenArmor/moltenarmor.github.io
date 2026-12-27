@@ -19,15 +19,15 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"blog.icku.eu.org","root":"/","images":"/images","scheme":"Muse","darkmode":false,"version":"8.20.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js"></script>
 
-    <meta name="description" content="systemd-container是systemd的容器组件。它和LXC对标，比chroot更强大。它虚拟化了文件系统、进程树以及客户系统中的进程间通信。">
+    <meta name="description" content="systemd-container是systemd的容器组件。它在制作之初，本意是为了方便systemd的开发测试。它比Chroot更强大。虚拟化了文件系统、进程树以及客户系统中的进程间通信。">
 <meta property="og:type" content="article">
 <meta property="og:title" content="systemd的容器与VM组件">
 <meta property="og:url" content="https://blog.icku.eu.org/2023/07/15/systemd%E7%9A%84%E5%AE%B9%E5%99%A8%E4%B8%8EVM%E7%BB%84%E4%BB%B6/index.html">
 <meta property="og:site_name" content="Mokumesei Manor">
-<meta property="og:description" content="systemd-container是systemd的容器组件。它和LXC对标，比chroot更强大。它虚拟化了文件系统、进程树以及客户系统中的进程间通信。">
+<meta property="og:description" content="systemd-container是systemd的容器组件。它在制作之初，本意是为了方便systemd的开发测试。它比Chroot更强大。虚拟化了文件系统、进程树以及客户系统中的进程间通信。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2023-07-14T21:25:03.000Z">
-<meta property="article:modified_time" content="2026-06-12T02:36:21.945Z">
+<meta property="article:modified_time" content="2026-12-27T16:48:07.221Z">
 <meta property="article:author" content="Kwok &quot;Molten_Armor&quot; Guy">
 <meta property="article:tag" content="systemd">
 <meta property="article:tag" content="容器">
@@ -107,7 +107,7 @@
       <div class="sidebar-panel-container">
         <!--noindex-->
         <div class="post-toc-wrap sidebar-panel">
-            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B"><span class="nav-number">1.</span> <span class="nav-text">快速开始</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%89%E8%A3%85"><span class="nav-number">2.</span> <span class="nav-text">安装</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA%E5%AE%B9%E5%99%A8-VM"><span class="nav-number">3.</span> <span class="nav-text">创建容器&#x2F;VM</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%87%AA%E8%A1%8C%E7%94%9F%E6%88%90%E9%95%9C%E5%83%8F"><span class="nav-number">3.1.</span> <span class="nav-text">自行生成镜像</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%89%8B%E5%8A%A8%E4%B8%8B%E8%BD%BD%E9%95%9C%E5%83%8F"><span class="nav-number">3.2.</span> <span class="nav-text">手动下载镜像</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%9B%B4%E6%8E%A5%E6%8B%89%E5%8F%96%E9%95%9C%E5%83%8F"><span class="nav-number">3.3.</span> <span class="nav-text">直接拉取镜像</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Chroot%E7%8E%AF%E5%A2%83"><span class="nav-number">3.4.</span> <span class="nav-text">Chroot环境</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%90%AF%E5%8A%A8%E8%99%9A%E6%8B%9F%E6%9C%BA"><span class="nav-number">3.5.</span> <span class="nav-text">启动虚拟机</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BB%9F%E4%B8%80%E7%AE%A1%E7%90%86"><span class="nav-number">3.6.</span> <span class="nav-text">统一管理</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E9%95%9C%E5%83%8F%E7%AE%A1%E7%90%86"><span class="nav-number">3.6.1.</span> <span class="nav-text">镜像管理</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%AE%B9%E5%99%A8-VM%E7%AE%A1%E7%90%86"><span class="nav-number">3.6.2.</span> <span class="nav-text">容器&#x2F;VM管理</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#Mstack"><span class="nav-number">3.6.3.</span> <span class="nav-text">Mstack</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE"><span class="nav-number">4.</span> <span class="nav-text">配置</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%96%87%E4%BB%B6%E8%B7%AF%E5%BE%84"><span class="nav-number">5.</span> <span class="nav-text">文件路径</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BD%91%E7%BB%9C%E9%85%8D%E7%BD%AE"><span class="nav-number">5.1.</span> <span class="nav-text">网络配置</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%B8%BB%E6%9C%BA%E7%BD%91%E7%BB%9C"><span class="nav-number">5.1.1.</span> <span class="nav-text">主机网络</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%A7%81%E6%9C%89%E7%BD%91%E7%BB%9C%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.</span> <span class="nav-text">私有网络模式</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E4%BB%85%E6%9C%AC%E5%9C%B0%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.1.</span> <span class="nav-text">仅本地模式</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#Veth%EF%BC%88NAT%EF%BC%89%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.2.</span> <span class="nav-text">Veth（NAT）模式</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%8C%BA%E5%9F%9F%EF%BC%88Zone%EF%BC%89%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.3.</span> <span class="nav-text">区域（Zone）模式</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E7%AB%AF%E5%8F%A3%E6%98%A0%E5%B0%84"><span class="nav-number">5.1.2.4.</span> <span class="nav-text">端口映射</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E6%A1%A5%E6%8E%A5%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.5.</span> <span class="nav-text">桥接模式</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%B8%93%E7%94%A8%E7%BD%91%E5%8D%A1"><span class="nav-number">5.1.3.</span> <span class="nav-text">专用网卡</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#IPVLAN-MACVLAN"><span class="nav-number">5.1.4.</span> <span class="nav-text">IPVLAN&#x2F;MACVLAN</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%9B%AE%E5%BD%95%E6%98%A0%E5%B0%84"><span class="nav-number">5.2.</span> <span class="nav-text">目录映射</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AE%BE%E5%A4%87%E8%8A%82%E7%82%B9%E6%98%A0%E5%B0%84"><span class="nav-number">5.3.</span> <span class="nav-text">设备节点映射</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%B5%84%E6%BA%90%E9%99%90%E5%88%B6"><span class="nav-number">5.4.</span> <span class="nav-text">资源限制</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#VM%E9%85%8D%E7%BD%AE"><span class="nav-number">5.5.</span> <span class="nav-text">VM配置</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%A4%BA%E4%BE%8B"><span class="nav-number">6.</span> <span class="nav-text">示例</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%BA%E5%AE%9A%E5%AE%B9%E5%99%A8-VM%E7%9A%84%E5%AD%90%E7%BD%91"><span class="nav-number">7.</span> <span class="nav-text">固定容器&#x2F;VM的子网</span></a></li></ol></div>
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B"><span class="nav-number">1.</span> <span class="nav-text">快速开始</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%89%E8%A3%85"><span class="nav-number">2.</span> <span class="nav-text">安装</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA%E5%AE%B9%E5%99%A8-VM"><span class="nav-number">3.</span> <span class="nav-text">创建容器&#x2F;VM</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%87%AA%E8%A1%8C%E7%94%9F%E6%88%90%E9%95%9C%E5%83%8F"><span class="nav-number">3.1.</span> <span class="nav-text">自行生成镜像</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%89%8B%E5%8A%A8%E4%B8%8B%E8%BD%BD%E9%95%9C%E5%83%8F"><span class="nav-number">3.2.</span> <span class="nav-text">手动下载镜像</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%9B%B4%E6%8E%A5%E6%8B%89%E5%8F%96%E9%95%9C%E5%83%8F"><span class="nav-number">3.3.</span> <span class="nav-text">直接拉取镜像</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#nspawn%E5%B7%A5%E5%85%B7"><span class="nav-number">3.4.</span> <span class="nav-text">nspawn工具</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Chroot%E7%8E%AF%E5%A2%83"><span class="nav-number">3.5.</span> <span class="nav-text">Chroot环境</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%90%AF%E5%8A%A8%E8%99%9A%E6%8B%9F%E6%9C%BA"><span class="nav-number">3.6.</span> <span class="nav-text">启动虚拟机</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BB%9F%E4%B8%80%E7%AE%A1%E7%90%86"><span class="nav-number">3.7.</span> <span class="nav-text">统一管理</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E9%95%9C%E5%83%8F%E7%AE%A1%E7%90%86"><span class="nav-number">3.7.1.</span> <span class="nav-text">镜像管理</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E5%AE%B9%E5%99%A8-VM%E7%AE%A1%E7%90%86"><span class="nav-number">3.7.2.</span> <span class="nav-text">容器&#x2F;VM管理</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#Mstack"><span class="nav-number">3.7.3.</span> <span class="nav-text">Mstack</span></a></li></ol></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE"><span class="nav-number">4.</span> <span class="nav-text">配置</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%96%87%E4%BB%B6%E8%B7%AF%E5%BE%84"><span class="nav-number">5.</span> <span class="nav-text">文件路径</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BD%91%E7%BB%9C%E9%85%8D%E7%BD%AE"><span class="nav-number">5.1.</span> <span class="nav-text">网络配置</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%B8%BB%E6%9C%BA%E7%BD%91%E7%BB%9C"><span class="nav-number">5.1.1.</span> <span class="nav-text">主机网络</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E7%A7%81%E6%9C%89%E7%BD%91%E7%BB%9C%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.</span> <span class="nav-text">私有网络模式</span></a><ol class="nav-child"><li class="nav-item nav-level-5"><a class="nav-link" href="#%E4%BB%85%E6%9C%AC%E5%9C%B0%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.1.</span> <span class="nav-text">仅本地模式</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#Veth%EF%BC%88NAT%EF%BC%89%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.2.</span> <span class="nav-text">Veth（NAT）模式</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E5%8C%BA%E5%9F%9F%EF%BC%88Zone%EF%BC%89%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.3.</span> <span class="nav-text">区域（Zone）模式</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E7%AB%AF%E5%8F%A3%E6%98%A0%E5%B0%84"><span class="nav-number">5.1.2.4.</span> <span class="nav-text">端口映射</span></a></li><li class="nav-item nav-level-5"><a class="nav-link" href="#%E6%A1%A5%E6%8E%A5%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.1.2.5.</span> <span class="nav-text">桥接模式</span></a></li></ol></li><li class="nav-item nav-level-4"><a class="nav-link" href="#%E4%B8%93%E7%94%A8%E7%BD%91%E5%8D%A1"><span class="nav-number">5.1.3.</span> <span class="nav-text">专用网卡</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#IPVLAN-MACVLAN"><span class="nav-number">5.1.4.</span> <span class="nav-text">IPVLAN&#x2F;MACVLAN</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%9B%AE%E5%BD%95%E6%98%A0%E5%B0%84"><span class="nav-number">5.2.</span> <span class="nav-text">目录映射</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%8F%AA%E8%AF%BB%E4%B8%8E%E6%98%93%E5%A4%B1%E6%A8%A1%E5%BC%8F"><span class="nav-number">5.3.</span> <span class="nav-text">只读与易失模式</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AE%BE%E5%A4%87%E8%8A%82%E7%82%B9%E6%98%A0%E5%B0%84"><span class="nav-number">5.4.</span> <span class="nav-text">设备节点映射</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%B5%84%E6%BA%90%E9%99%90%E5%88%B6"><span class="nav-number">5.5.</span> <span class="nav-text">资源限制</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#VM%E9%85%8D%E7%BD%AE"><span class="nav-number">5.6.</span> <span class="nav-text">VM配置</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%A4%BA%E4%BE%8B"><span class="nav-number">6.</span> <span class="nav-text">示例</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%BA%E5%AE%9A%E5%AE%B9%E5%99%A8-VM%E7%9A%84%E5%AD%90%E7%BD%91"><span class="nav-number">7.</span> <span class="nav-text">固定容器&#x2F;VM的子网</span></a></li></ol></div>
         </div>
         <!--/noindex-->
 
@@ -120,7 +120,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">44</span>
+          <span class="site-state-item-count">45</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -200,7 +200,7 @@
         <i class="far fa-calendar-check"></i>
       </span>
       <span class="post-meta-item-text">更新于</span>
-      <time title="修改时间：2026-06-12 10:36:21" itemprop="dateModified" datetime="2026-06-12T10:36:21+08:00">2026-06-12</time>
+      <time title="修改时间：2026-12-28 00:48:07" itemprop="dateModified" datetime="2026-12-28T00:48:07+08:00">2026-12-28</time>
     </span>
     <span class="post-meta-item">
       <span class="post-meta-item-icon">
@@ -225,8 +225,9 @@
     
     
     
-    <div class="post-body" itemprop="articleBody"><p>systemd-container是systemd的容器组件。它和LXC对标，比chroot更强大。它虚拟化了文件系统、进程树以及客户系统中的进程间通信。</p>
+    <div class="post-body" itemprop="articleBody"><p>systemd-container是systemd的容器组件。它在制作之初，本意是为了方便systemd的开发测试。它比Chroot更强大。虚拟化了文件系统、进程树以及客户系统中的进程间通信。</p>
 <span id="more"></span>
+
 <p>systemd-container容器有五个原则性限制：</p>
 <ol>
 <li>仅允许以只读方式访问例如<code>/sys</code>, <code>/proc/sys</code>, <code>/sys/fs/selinux</code>这样的内核文件系统。</li>
@@ -236,7 +237,7 @@
 <li>禁止加载内核模块。</li>
 </ol>
 <p>它的吸引力在于由systemd-nspawn运行的容器中的systemd可以与宿主系统的systemd组件交流。举例来说，一个容器的日志可以输出到宿主系统的日志中。它的核心控制命令为<code>systemd-nspawn</code>。</p>
-<p>systemd-vmspawn则是systemd开发组制作的一个Qemu的Wrapper程序，其目的也是在于方便systemd，主要原因在于nspawn并不能测试systemd和固件的集成以及initrd的功能。</p>
+<p>systemd-vmspawn则是systemd开发组制作的一个Qemu的Wrapper程序，其目的也是在于方便systemd，主要原因在于nspawn并不能测试systemd和固件的集成以及Initrd的功能。</p>
 <h2 id="快速开始"><a href="#快速开始" class="headerlink" title="快速开始"></a>快速开始</h2><p>在进入容器之前我们都需要一个最基本的根文件系统，对于systemd-nspawn&#x2F;systemd-vmspawn来说，这个文件系统可以是一个<code>.raw</code>格式的镜像文件，也可以是一个目录。</p>
 <p>下面主要以一个目录作为容器的根节点来说明systemd-nspawn&#x2F;systemd-vmspawn的使用方法。</p>
 <p>systemd-nspawn&#x2F;systemd-vmspawn可以像Chroot一样以一个目录作为根来启动一个容器&#x2F;VM，并且不需要手动挂载<code>/proc</code>、<code>/run</code>、<code>/dev</code>等目录，退出容器&#x2F;VM也会自动清理资源，不容易使主机系统崩溃。</p>
@@ -256,11 +257,12 @@
 
 <h2 id="创建容器-VM"><a href="#创建容器-VM" class="headerlink" title="创建容器&#x2F;VM"></a>创建容器&#x2F;VM</h2><p>systemd-nspawn&#x2F;systemd-vmspawn可以直接启动容器&#x2F;VM，就像<code>chroot</code>一样，而不对容器&#x2F;VM进行统一化管理。</p>
 <p>如果用户希望对容器进行统一的服务化管理，则需要使用<code>machinectl</code>辅助；将容器镜像导入<code>machinectl</code>，它会调用systemd-nspawn&#x2F;systemd-vmspawn启动容器&#x2F;VM并对容器&#x2F;VM镜像进行统一管理。</p>
-<p>需要注意的是，对于systemd-nspawn来说，一个镜像（根文件系统）就对应一个可引导的容器，它们不是两个概念。</p>
+<p>需要注意的是，对于systemd-nspawn来说，一个镜像（根文件系统）就对应一个可引导的容器，它们不是两个概念。另外，镜像名&#x2F;容器名**不能包含下划线<code>_</code>**（须符合合法的主机名规则，<code>machinectl</code>启动时会做主机名校验）；而<code>importctl</code>导入时允许带<code>_</code>（例如MKOSI默认产出的<code>&lt;name&gt;_&lt;version&gt;.raw</code>），因此导入时应显式指定不含<code>_</code>的容器名，或事后用<code>machinectl rename</code>重命名，否则无法通过<code>machinectl start</code>启动。</p>
 <h3 id="自行生成镜像"><a href="#自行生成镜像" class="headerlink" title="自行生成镜像"></a>自行生成镜像</h3><p>用户可以使用任意的可引导镜像启动一个nspawn容器，举例来说，用户可以使用<code>debootstrap</code>工具，执行<code>debootstrap --include=systemd stable /var/lib/machines/debian</code>创建一个基本Debian根文件系统。更推荐的工具是MKOSI。</p>
 <p>然后，用户只需要执行<code>importctl -m import-fs 根文件系统目录 [容器名]</code>命令将容器的根文件系统目录导入为可用镜像即可。</p>
-<h3 id="手动下载镜像"><a href="#手动下载镜像" class="headerlink" title="手动下载镜像"></a>手动下载镜像</h3><p>和LXC一样，systemd-nspawn有自己官方的镜像发布站点，用户可以在 <a target="_blank" rel="noopener" href="https://hub.nspawn.org/images/">Images (nspawn.org)</a> 或 <a target="_blank" rel="noopener" href="https://hub.nspawn.org/storage/">Index of &#x2F;storage (nspawn.org)</a> 寻找镜像，也可以使用LXC的镜像。</p>
-<p>nspawn镜像也有自己的国内镜像站了：</p>
+<h3 id="手动下载镜像"><a href="#手动下载镜像" class="headerlink" title="手动下载镜像"></a>手动下载镜像</h3><p><a target="_blank" rel="noopener" href="https://hub.nspawn.org/home">nspawn.org</a> 曾经是systemd-nspawn的社区镜像Tarball发布站，用户可以在 <a target="_blank" rel="noopener" href="https://hub.nspawn.org/images/">Images</a> 或 <a target="_blank" rel="noopener" href="https://hub.nspawn.org/storage/">Index of &#x2F;storage</a> 寻找镜像，也可以使用LXC的镜像。</p>
+<p>该站2024年关停，2026年9月重新开启后改成了OCI Registry（<code>hub.nspawn.org</code>，由<code>zot</code>运行），旧的Tarball站不再提供。</p>
+<p>国内曾有过这些镜像站（镜像的是旧Tarball站）：</p>
 <ul>
 <li><a target="_blank" rel="noopener" href="https://mirror.nju.edu.cn/nspawn/">NJU Mirror</a></li>
 <li><a target="_blank" rel="noopener" href="https://mirror.nyist.edu.cn/nspawn/">南阳理工学院开源镜像站</a></li>
@@ -270,7 +272,7 @@
 <p>在下载镜像Tar包&#x2F;Raw包后，用户可以执行<code>importctl -m import-tar|import-raw 归档文件路径 容器名 [--read-only]</code>调用该服务进行导入。</p>
 <p>当然，用户也可以将镜像解包，然后通过<code>importctl -m import-fs 根文件系统目录 [容器名]</code>命令进行导入。</p>
 <h3 id="直接拉取镜像"><a href="#直接拉取镜像" class="headerlink" title="直接拉取镜像"></a>直接拉取镜像</h3><p>使用该命令拉取镜像：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">importctl -m pull-[tar|raw] https://hub.nspawn.org/storage/发行版/版本/架构/文件名.xz [容器名]</span><br></pre></td></tr></table></figure>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">importctl -m pull-[tar|raw|oci] URL [容器名]</span><br></pre></td></tr></table></figure>
 <p>默认（<code>--keep-download=true</code>）会在拉取后，将该镜像以<code>.tar-完整链接|.raw-完整链接</code>命名（注意该命名是隐藏的），以只读方式保存在<code>/var/lib/machines/</code>，并创建一个名为 NAME 的可写镜像。这是为了在之后提高下载速度（使用本地缓存）。</p>
 <ul>
 <li>如果只创建缓存，不需要可写镜像，可以把 NAME 设为<code>-</code>。</li>
@@ -278,25 +280,82 @@
 <li>默认情况下会进行校验，如果不希望，使用<code>--verify=no</code>。</li>
 <li>拉取的是容器镜像，所以需要使用<code>-m|--class=machine</code>选项。</li>
 </ul>
-<p>也有一种简单的方法，就是使用 <a target="_blank" rel="noopener" href="https://github.com/nspawn/nspawn/blob/master/nspawn">nspawn&#x2F;nspawn</a> 的封装脚本，它会自动导入密钥并进行拉取，使用方法为：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">-i|--init  拉取镜像</span><br><span class="line">-l|--list  列出可用镜像</span><br></pre></td></tr></table></figure>
-<p>具体可拉取的镜像可以看 <a target="_blank" rel="noopener" href="https://hub.nspawn.org/storage/list.txt">https://hub.nspawn.org/storage/list.txt</a> 。</p>
+<p>还可以使用<code>importctl pull-oci REF [容器名]</code>（v260新增）拉取OCI镜像。此外，社区还有一个更完整的第三方工具<code>nspawn</code>，见下一节。</p>
+<h3 id="nspawn工具"><a href="#nspawn工具" class="headerlink" title="nspawn工具"></a><code>nspawn</code>工具</h3><p><a target="_blank" rel="noopener" href="https://github.com/nspawn/nspawn">nspawn</a>是社区维护的第三方工具，提供Docker式的systemd-nspawn机器管理。它2019年诞生时只是一个小Bash脚本（封装<code>machinectl pull-tar</code>拉取<code>nspawn.org</code>的Tarball镜像），2024年关停。</p>
+<p>2026年9月由Eduard Tolosa用Rust重写（1.0.0）为一个<strong>类似于Docker的systemd-nspawn封装工具</strong>，维护者是Christian Rebischke与Eduard Tolosa两人。<code>hub.nspawn.org</code>是它的OCI Registry。</p>
+<p>它和<code>machinectl</code>&#x2F;<code>importctl</code>是并列关系而非封装：客户端直接通过D-Bus（<code>zbus</code>）与<code>systemd-machined</code>和systemd通信，工作由系统总线上的<code>org.nspawn</code>服务完成，Polkit控制权限，不调用<code>machinectl</code>或<code>importctl</code>。</p>
+<p>这样做的原因在于：解析<code>machinectl</code>&#x2F;<code>importctl</code>的输出是脆弱的（不是稳定API），而Pull进度、<code>OpenMachineShell</code>、瞬态单元这些能力都在总线上。</p>
+<p>命令与Docker对齐：</p>
+<ul>
+<li><code>search</code>&#x2F;<code>pull</code>：从<code>hub.nspawn.org</code>（OCI Registry，<code>zot</code>运行）或Docker Hub拉镜像，层共享、按Digest校验。<ul>
+<li>拉取逻辑通过<code>oci-client</code> Crate（<code>oras-project</code>的OCI客户端）实现，拉取后保留OCI原生格式存在自己的目录下<code>/var/lib/nspawn</code>而非<code>/var/lib/machines</code>（否则<code>machined</code>会把每层都列成镜像、<code>machinectl clean</code>会误删）：<code>blobs/</code>存储压缩层（Gzip的Tar）、<code>manifests/</code>存储原始Manifest、<code>layers/</code>存储解压后的层。</li>
+</ul>
+</li>
+<li><code>start</code>&#x2F;<code>run</code>&#x2F;<code>create</code>：启动机器。<ul>
+<li>如果镜像的<code>entrypoint</code>是Init（发行版镜像），那么引导启动，systemd为PID 1，底层等价于<code>systemd-nspawn --boot</code>。</li>
+<li>否则（如Docker Hub应用镜像）作为App在Stub Init下以PID 2运行，底层等价于<code>systemd-nspawn --as-pid2 入口命令</code>。环境变量、用户、工作目录、停止信号都取自OCI Config。</li>
+<li>启动时会按照按machined可识别的格式把OCI镜像层组装成对应的镜像格式（用<code>--backend</code>指定）：<ul>
+<li><code>overlay</code>（默认）：层（<code>/var/lib/nspawn/layers/</code>）作Overlayfs的Lowerdir，Upper&#x2F;Work持久存在<code>/var/lib/nspawn/machines/NAME/</code>（机器删除才清理），由<code>var-lib-machines-NAME.mount</code>单元进行统一视图挂载到<code>/var/lib/machines/NAME</code>供machined使用。</li>
+<li><code>mstack</code>（实验性）：转换成systemd-mstack布局，类似于<code>importctl pull-oci</code>拉取后的DDI+Mstack格式。</li>
+<li><code>flat</code>（不支持Overlayfs的唯一选项）：压扁文件系统，直接展开并拷贝。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><code>exec</code>&#x2F;<code>shell</code>&#x2F;<code>logs</code>&#x2F;<code>cp</code>&#x2F;<code>stop</code>&#x2F;<code>rm</code>&#x2F;<code>ps</code>&#x2F;<code>inspect</code>&#x2F;<code>pause</code>&#x2F;<code>stats</code>&#x2F;<code>top</code>：生命周期与运维命令。</li>
+<li><code>compose</code>：直接吃Docker Compose文件，每个Service变成一台机器。</li>
+<li><code>build</code>&#x2F;<code>push</code>：用MKOSI（<code>--format=oci</code>）构建镜像并推到Hub，已存在的层跳过。</li>
+</ul>
+<p>网络由<code>nspawn</code>自己管理：<code>nspawn0</code>桥（默认<code>10.99.0.0/24</code>）+NFTables NAT与端口映射，不依赖宿主的systemd-networkd或NetworkManager，与<code>firewalld</code>&#x2F;<code>docker</code>&#x2F;<code>ufw</code>共存。</p>
+<p>要求systemd-nspawn与systemd-machined 255+、Linux 6.5+、cgroup v2。安装源为<code>apt.nspawn.org</code>（Debian 13+&#x2F;Ubuntu 24.04+）、<code>rpm.nspawn.org</code>（Fedora 44+）与AUR，仓库密钥<code>1294612AB2DC4AE2F6118240FC5E133778B4B3B3</code>。</p>
 <h3 id="Chroot环境"><a href="#Chroot环境" class="headerlink" title="Chroot环境"></a>Chroot环境</h3><p>使用<code>systemd-nspawn</code>命令临时启动一个Chroot环境，它的选项影响了Chroot环境的初始化配置，一些选项如下：</p>
 <ul>
 <li><code>-M|--machine=</code>：如果容器镜像通过<code>systemd-importd</code>的标准方式（即通过<code>importctl</code>）导入为<code>systemd-machined</code>镜像（即可以通过<code>machinectl list-images</code>列出），那么容器镜像可以直接通过这一选项选中。此名称还会被设为容器的默认主机名（如果容器内没有<code>/etc/hostname</code>文件的话）。对应的<code>.nspawn</code>配置项为<code>Hostname=</code>。</li>
 <li><code>-i|--image=</code>：指定磁盘镜像。</li>
 <li><code>-D|--directory=</code>：指定容器根文件系统目录。</li>
-<li><code>--mstack</code>：指定容器根文件系统的 Mstack。</li>
+<li><code>--mstack</code>：指定容器根文件系统的Mstack。</li>
+<li><code>--oci-bundle</code>：指定提供根文件系统以及入口（Entrypoint）的OCI Bundle。</li>
 <li><code>-b|--boot</code>：启动容器中的<code>init</code>进程。</li>
+<li><code>-a|--as-pid2</code>：让 systemd-nspawn 作为一个Stub Init停留在容器中，然后以PID&#x3D;2运行指定的程序。</li>
 <li><code>-U</code>：启用非特权容器，这和LXC的概念一样。</li>
 <li><code>-j</code>：尝试将容器内的日志收集到宿主机上。</li>
 <li><code>-E NAME=VALUE|--setenv=NAME=VALUE</code>：在启动容器时，设置一些环境变量。</li>
 <li><code>--capability=</code>：在启动容器时，给容器添加一些特权，这对非特权容器有用。<code>all</code>表示提供所有特权。</li>
-<li><code>--read-only</code>：只读启动。</li>
-<li><code>-x|--ephemeral</code>：临时模式，在退出容器时抹除任何操作。</li>
+<li><code>--read-only</code>：只读启动。对应的<code>.nspawn</code>配置项为<code>[Files]</code>段的<code>ReadOnly=</code>。</li>
+<li><code>-x|--ephemeral</code>：临时模式，通过制作完整OS镜像的临时副本运行，在退出容器时抹除任何操作。对应的<code>.nspawn</code>配置项为<code>[Exec]</code>段的<code>Ephemeral=</code>。</li>
+<li><code>--volatile[=no|yes|state|overlay]</code>：易失模式启动（隐式启用<code>--read-only</code>，容器磁盘镜像严格只读，写入仅保留在内存且退出即丢失），对应的<code>.nspawn</code>配置项为<code>[Files]</code>段的<code>Volatile=</code>（<strong>注意在<code>[Files]</code>段而非<code>[Exec]</code>段</strong>）。详见下文“只读与易失模式”。</li>
 <li><code>--resolv-conf=off|auto</code>：对容器内<code>/etc/resolv.conf</code>的处理。<code>auto</code>表示拷贝宿主机的<code>/etc/resolv.conf</code>，<code>off</code>表示不进行操作。对应的<code>.nspawn</code>配置项为<code>ResolvConf=</code>。</li>
 <li><code>--timezone=off|auto</code>：对容器内<code>/etc/timezone</code>的处理。<code>auto</code>表示拷贝宿主机的<code>/etc/timezone</code>，<code>off</code>表示不进行操作。对应的<code>.nspawn</code>配置项为<code>Timezone=</code>。</li>
 </ul>
+<p>三种启动模式对比如下：</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>PID 1</th>
+<th>PID 2</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>直接运行（默认）</td>
+<td>用户指定的程序</td>
+<td>无关心</td>
+<td>直接运行业务载荷进程（如OCI镜像的Entrypoint），最常见：符合OCI标准，直接启动一个<strong>单进程</strong>应用程序的镜像</td>
+</tr>
+<tr>
+<td><code>--as-pid2</code></td>
+<td><code>systemd-nspawn</code>本身变成Stub Init</td>
+<td>用户指定的程序</td>
+<td>载荷进程需要<strong>信号转发</strong>、<strong>僵尸收割</strong>等PID 1兜底职责时，兼容性最广泛，能够覆盖绝大多数场景</td>
+</tr>
+<tr>
+<td><code>--boot</code></td>
+<td>容器内搜索到的<code>/sbin/init</code></td>
+<td>无关心，载荷进程是PID不固定的<code>systemd</code>服务</td>
+<td>完整启动容器内用户空间：用于交互的系统容器，或是<strong>在无Shell镜像中运行直接依赖<code>systemd</code>、<code>D-Bus</code>、<code>Polkit</code>等基础服务与IPC机制作为运行时</strong>的应用程序（<code>systemd</code>的“DDI容器与便携式服务范式”）</td>
+</tr>
+</tbody></table>
 <p>执行这条命令设置容器密码：</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">systemd-nspawn -D 根文件系统目录 passwd</span><br></pre></td></tr></table></figure>
 
@@ -402,13 +461,23 @@
 </ul>
 <h4 id="Mstack"><a href="#Mstack" class="headerlink" title="Mstack"></a>Mstack</h4><p>260以后，systemd支持了Mstack镜像格式，这种镜像格式实际上就是OCI容器镜像的systemd本地格式。systemd-nspawn也引入了对从Mstack启动容器的直接支持。但是需要注意：</p>
 <ul>
-<li>Mstack容器必须要么禁用UIDMAP，要么使用<code>--private-users=managed</code>模式来让<code>systemd-nsresourced.service</code>托管UIDMAP，<code>--private-users=pick</code>的Chown模式对分层镜像来说不可用。</li>
-<li>由于上一条原因，Mstack容器很难使用<code>machinectl</code>进行管理，因为<code>systemd-nspawn@.service</code>单元中配置了<code>--private-users=pick</code>，而且<code>PrivateUsers=</code>属于特权指令，又没办法通过<code>.nspawn</code>文件配置。</li>
+<li>Mstack容器必须要么禁用UIDMAP（<code>no</code>），要么使用<code>managed</code>模式让<code>systemd-nsresourced.service</code> + <code>systemd-mountfsd.service</code>通过内核ID-Mapped Mount托管UIDMAP；<code>systemd-nspawn@.service</code>默认传入的<code>-U</code>（root下等价于<code>--private-users=pick</code>）会触发递归Chown，对只读分层镜像不可用。</li>
+<li><strong>使用<code>machinectl</code>管理的版本差异</strong>：<code>systemd-nspawn@.service</code>启用了<code>--settings=override</code>，且放在<code>/etc/systemd/nspawn/</code>或<code>/run/systemd/nspawn/</code>下的<code>.nspawn</code>默认属于<strong>受信任（Trusted）配置</strong>，可以配置特权指令<code>PrivateUsers=</code>（仅<code>/var/lib/machines/</code>下的<code>.nspawn</code>默认不受信任，会忽略特权指令）：<ul>
+<li>**systemd v262+**：直接在<code>/etc/systemd/nspawn/&lt;名&gt;.nspawn</code>中写入<code>[Exec]</code> <code>PrivateUsers=managed</code>（或<code>PrivateUsers=no</code>），即可覆盖<code>-U</code>并直接使用<code>machinectl start/stop/enable</code>管理Mstack容器（当然在全新的绿地环境中，你也可以把默认的<code>-U</code>通过Drop-in文件替换为<code>--private-users=managed</code>）。</li>
+<li><strong>systemd v261</strong>：<code>.nspawn</code>已开始支持<code>PrivateUsers=managed</code>，但默认<code>PrivateUsersOwnership=</code>为<code>off</code>，需在<code>[Files]</code>段额外显式配置<code>PrivateUsersOwnership=auto</code>（v262已默认对齐为<code>auto</code>）。</li>
+<li><strong>systemd v260</strong>：<code>.nspawn</code>解析器尚未支持<code>PrivateUsers=managed</code>（仅可写<code>PrivateUsers=no</code>禁用UIDMAP）。若要在v260下保留<code>managed</code>模式并用<code>machinectl</code>管理，需通过<code>systemctl edit systemd-nspawn@&lt;名&gt;.service</code> Drop-in将<code>-U</code>替换为<code>--private-users=managed</code>，或使用下方的<code>systemd-run</code>封装运行。</li>
+</ul>
+</li>
+<li><strong>从<code>pick</code>迁移到<code>managed</code>及目录镜像的注意事项</strong>：<code>managed</code>不会自动执行递归<code>chown</code>。<ul>
+<li><strong><code>.raw</code>磁盘镜像</strong>：若之前在<code>pick</code>（<code>-U</code>）模式下发生过递归<code>chown</code>偏移，迁移到<code>managed</code>前必须先用<code>systemd-dissect --shift &lt;镜像.raw&gt; 0</code>将落盘UID&#x2F;GID映射还原回<code>0</code>（全新<code>0:0</code>的<code>.raw</code>镜像则可直接启动，因为<code>MountImage</code>会把独立分区内的<code>0…65535</code>直接ID-Map到容器动态UID段）。</li>
+<li><strong>普通目录镜像</strong>（<code>--directory=</code>）：无论是全新<code>0:0</code>目录还是曾被<code>pick</code>改写过的目录，在<code>managed</code>模式下都<strong>必须</strong>先执行<code>systemd-dissect --shift &lt;目录&gt; foreign</code>平移到<code>foreign</code> UID范围（<code>0x7FFE0000…0x7FFEFFFF</code>）。原因在于目录树直接位于宿主机文件系统内、没有<code>.raw</code>镜像那样独立的超级块隔离边界；出于安全模型（避免将宿主机真实的<code>0…65535</code>本地账号或特权文件混淆映射进容器），<code>systemd-mountfsd</code>的<code>MountDirectory</code>接口仅对语义为“外来OS镜像专属”的<code>foreign</code>段执行64K映射（<code>MOUNT_MAP_FOREIGN</code>），对<code>0:0</code>或其他UID段一律退化为不做偏移的恒等映射（<code>MOUNT_MAP_IDENTITY</code>），进而因不在容器托管UserNS映射表内而导致容器内文件全员显示为<code>nobody:nobody</code>。</li>
+</ul>
+</li>
 </ul>
 <p>日常运行：</p>
-<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">systemd-nspawn --network-veth --settings=override --mstack /镜像路径</span><br></pre></td></tr></table></figure>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">systemd-nspawn --network-veth --private-users=managed --settings=override --mstack /镜像路径</span><br></pre></td></tr></table></figure>
 
-<p>你可以使用<code>systemd-run</code>来封装运行：</p>
+<p>在v260下或临时封装运行时，也可以使用<code>systemd-run</code>：</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line">systemd-run \</span><br><span class="line">  --unit=&quot;$1&quot; \</span><br><span class="line">  --service-type=notify \</span><br><span class="line">  --property=KillMode=mixed \</span><br><span class="line">  --property=Slice=machine.slice \</span><br><span class="line">  --property=Delegate=yes \</span><br><span class="line">  --property=DelegateSubgroup=supervisor \</span><br><span class="line">  --property=TasksMax=16384 \</span><br><span class="line">  --property=TimeoutSec=2min \</span><br><span class="line">  --property=WatchdogSec=3min \</span><br><span class="line">  --property=RestartForceExitStatus=133 \</span><br><span class="line">  --property=SuccessExitStatus=133 \</span><br><span class="line">  --property=CoredumpReceive=yes \</span><br><span class="line">  --property=&quot;ExecStopPost=systemd-nspawn --cleanup --machine=$1&quot; \</span><br><span class="line">  --collect \</span><br><span class="line">  systemd-nspawn \</span><br><span class="line">    --quiet \</span><br><span class="line">    --keep-unit \</span><br><span class="line">    --link-journal=try-guest \</span><br><span class="line">    --network-veth \</span><br><span class="line">    --private-users=managed \  # 或者不设置</span><br><span class="line">    --settings=override \</span><br><span class="line">    --machine=&quot;$1&quot;</span><br></pre></td></tr></table></figure>
 
 <p>容器注册表必须支持标准OCI协议（<code>application/vnd.oci.image.manifest.v1+json</code>）而不能只支持Docker私有协议（<code>application/vnd.docker.distribution.manifest.v2+json</code>），你可以这样测试：</p>
@@ -476,8 +545,12 @@
 <p>需要注意：</p>
 <ol>
 <li>这个映射是通过宿主环境的<code>systemd-networkd.service</code>监听内核<code>NETLINK_ROUTE</code>事件触发的，无论容器中的网络配置是如何进行的（任意一种网络配置服务或是手动配置）。</li>
-<li>这个映射是通过内核Netfilter实现的（不是Docker那种Proxy），不会在宿主环境下占用Socket，你可以通过<code>nft list ruleset</code>检查<code>io.systemd.nat</code>链确认规则。</li>
-<li>这个映射的目标地址不接受<code>127.0.0.0/8</code>，请求<code>127.0.0.1</code>会导致访问拒绝。</li>
+<li>这个映射完全通过内核Netfilter的DNAT规则实现，<strong>没有用户空间代理进程</strong>（不同于Docker默认会拉起<code>docker-proxy</code>进程，或Rootless Podman的<code>slirp4netns</code>&#x2F;<code>pasta</code>这类在用户态接管流量的方案），因此也不会在宿主机上调用<code>bind()</code>&#x2F;<code>listen()</code>占用任何端口Socket。外部入站报文和本机出站报文分别在内核<code>prerouting</code>和<code>output</code>钩子阶段就会被直接改写目的地址与端口并转发进容器，根本不经过宿主机的本地监听套接字。由此会带来两个直接影响：<ul>
+<li>不会出现在<code>ss -tnulp</code>（或<code>netstat -tulnp</code>）输出中：<code>ss -tnulp</code>查询的是内核协议栈中处于<code>LISTEN</code>状态的套接字及其所属进程，宿主机上既无监听Socket也无代理进程，自然查不到任何记录，<strong>排查时不要误以为端口未暴露</strong>。要确认端口映射是否生效，应当检查Netfilter规则：<code>nft list table ip io.systemd.nat</code>（或<code>nft list ruleset</code>检查<code>io.systemd.nat</code>表下的<code>prerouting</code>&#x2F;<code>output</code>链；旧版IPTables后端则通过<code>iptables -t nat -L -n -v</code>查看）。</li>
+<li>不会阻止宿主机进程<code>bind()</code>同一端口：因为没有用户态Socket占位，宿主机上的其他服务依然可以成功绑定同一个端口而不会报<code>EADDRINUSE</code>；但是，发往宿主机非回环地址的流量会在到达本地Socket之前被DNAT规则优先截走并转发到容器（而访问<code>127.0.0.1</code>的流量则会落到该宿主机进程上），部署时需自行避免端口冲突。</li>
+</ul>
+</li>
+<li>这个映射的DNAT规则显式排除了<code>127.0.0.0/8</code>（<code>ip daddr != 127.0.0.0/8</code>），且宿主机上也没有监听<code>127.0.0.1</code>的代理进程，因此请求<code>127.0.0.1:&lt;宿主端口&gt;</code>会导致访问拒绝，必须通过宿主机的非回环IP访问。</li>
 </ol>
 <h5 id="桥接模式"><a href="#桥接模式" class="headerlink" title="桥接模式"></a>桥接模式</h5><p>将容器对应的主机端Veth直接接入到指定的网桥上，网桥应当是一个<strong>Host-shared网桥</strong>。</p>
 <p>在使用<code>systemd-nspawn</code>启动容器时，添加选项<code>--network-bridge=网桥</code>即可。</p>
@@ -511,6 +584,91 @@
 <p>如果使用<code>machinectl</code>，创建容器配置<code>容器镜像名.nspawn</code>，添加以下内容：</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">[Files]</span><br><span class="line">Bind=源路径:目标路径[:挂载选项]</span><br><span class="line">BindReadOnly=源路径:目标路径[:挂载选项]</span><br><span class="line">TemporaryFileSystem=挂载路径[:挂载选项]</span><br><span class="line">Overlay=|OverlayReadOnly=</span><br></pre></td></tr></table></figure>
 
+<p><code>--bind=</code>&#x2F;<code>--bind-ro=</code>（以及<code>.nspawn</code>中的<code>Bind=</code>&#x2F;<code>BindReadOnly=</code>）的第三段<code>挂载选项</code>支持用逗号分隔组合两类参数：</p>
+<ul>
+<li>递归控制：<code>rbind</code>（默认，递归绑定挂载子挂载点）、<code>norbind</code>（仅非递归挂载）。</li>
+<li>ID映射（需源文件系统与内核支持<code>MOUNT_ATTR_IDMAP</code>，用于配合<code>PrivateUsers=</code>&#x2F;UserNS）：设容器在宿主机上的UID范围偏移为<code>x</code>、长度为<code>y</code>（通常65536），宿主机源目录Inode的属主UID为<code>p</code>：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>选项</th>
+<th>映射规则（UID与GID采用同一套映射）</th>
+<th>适用场景与注意点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>noidmap</code>（默认）</td>
+<td>容器内<code>z</code>（<code>0..y</code>）对应宿主机<code>x+z</code>；其余宿主机UID在容器内显示为<code>nobody</code>（65534）</td>
+<td>只读共享目录（<code>BindReadOnly=</code>，权限<code>0755</code>&#x2F;<code>0644</code>），或源目录已提前<code>chown</code>到容器偏移段</td>
+</tr>
+<tr>
+<td><code>idmap</code></td>
+<td>容器内<code>z</code>（<code>0..y</code>）1:1映射到宿主机同名<code>z</code>（<code>0..y</code>）；范围外显示为<code>nobody</code></td>
+<td>容器内<strong>多个用户</strong>（既含<code>root</code>也含普通系统用户如<code>User=xxx</code>的<code>StateDirectory=</code>）均需读写该挂载点时使用</td>
+</tr>
+<tr>
+<td><code>rootidmap</code></td>
+<td>仅将容器内UID <code>0</code>（<code>root</code>）单个映射到宿主机源目录属主<code>p</code>；容器内其余所有非Root用户均<strong>未映射</strong>（无法<code>chown</code>&#x2F;写入，触发<code>EOVERFLOW</code>）</td>
+<td>仅容器<code>root</code>读写、希望落盘文件在宿主机归属原目录属主<code>p</code>（例如普通用户目录）时使用</td>
+</tr>
+<tr>
+<td><code>owneridmap</code></td>
+<td>仅将容器内目标目录属主单个映射到宿主机源目录属主<code>p</code>；容器内其余用户（含<code>root</code>）均未映射</td>
+<td>仅容器内某个特定固定属主读写，且希望在宿主机落盘归属原属主<code>p</code>时使用</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>注意：使用<code>rootidmap</code>或<code>owneridmap</code>时，源目录的属组（GID）不独立生效（与UID使用相同的单ID映射）；另外在<code>PrivateUsers=managed</code>模式下，由于<code>nspawn</code>外层子进程已切入受管UserNS，无法在挂载时执行<code>idmap</code>&#x2F;<code>rootidmap</code>&#x2F;<code>owneridmap</code>（报<code>EPERM</code>）。</p>
+</blockquote>
+<h3 id="只读与易失模式"><a href="#只读与易失模式" class="headerlink" title="只读与易失模式"></a>只读与易失模式</h3><p>如果希望容器磁盘镜像保持不可变，仅在内存中承载运行时状态或临时修改，可以使用<code>--read-only</code>与<code>--volatile=</code>选项（在<code>.nspawn</code>配置文件中均属于**<code>[Files]</code>段**，切勿误写到<code>[Exec]</code>段，否则会被静默忽略）：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">[Files]</span><br><span class="line">ReadOnly=yes|no</span><br><span class="line">Volatile=no|yes|state|overlay</span><br></pre></td></tr></table></figure>
+
+<p>四种<code>Volatile=</code>模式按<strong>“对镜像内OS的无状态化要求”</strong>与<strong>“不可变粒度”</strong>形成清晰分工：</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>根文件系统行为</th>
+<th>对镜像内OS的要求</th>
+<th>典型用例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>no</code>（默认）</td>
+<td>整个OS树按正常读写挂载（除非显式指定<code>ReadOnly=yes</code>）</td>
+<td>无</td>
+<td>常规有状态“宠物”容器（可在容器内直接升级软件、修改<code>/etc</code>并落盘）</td>
+</tr>
+<tr>
+<td><code>overlay</code></td>
+<td>将只读根文件系统作为<code>lowerdir</code>，与一个可写<code>tmpfs</code>（<code>upperdir</code>）通过<code>overlayfs</code>合并挂载</td>
+<td>无（<strong>零Stateless改造要求</strong>，保留镜像原有<code>/var</code>数据与<code>/etc</code>）</td>
+<td><strong>兼容传统发行版 &#x2F; 一次性内存沙箱</strong>（相当于<code>--ephemeral</code>的无盘CoW内存版）：不挑底层文件系统，适合把未经Stateless改造的老镜像、已有状态目录甚至宿主机根（<code>-D /</code>）临时只读化跑破坏性实验、CI测试或临时<code>apt install</code>调试，关机零残留</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>整个OS树（含<code>/usr</code>与预置<code>/etc</code>）严格只读挂载，单独将<code>/var/</code>覆挂为干净的可写<code>tmpfs</code></td>
+<td>构建期已固化<code>/etc</code>；运行期仅依赖<code>/run</code>与<code>/var</code>可写，并能通过<code>tmpfiles.d</code>&#x2F;<code>StateDirectory=</code>自动重建<code>/var</code></td>
+<td><strong>现代不可变应用&#x2F;服务镜像（Immutable DDI）的正统模式</strong>：无<code>overlayfs</code>语义怪癖与内存Copy-up开销，<code>/usr</code>与<code>/etc</code>内核级只读防漂移，再配合<code>Bind=</code>精准挂回需持久化的业务目录（如<code>/var/lib/&lt;app&gt;</code>）</td>
+</tr>
+<tr>
+<td><code>yes</code>（或<code>--volatile</code>不带值）</td>
+<td>根<code>/</code>直接挂载为干净的<code>tmpfs</code>，仅将镜像中的<code>/usr/</code>以只读方式挂入（忽略镜像内原有<code>/etc</code>与<code>/var</code>）</td>
+<td>最严苛：必须已完成Usrmerge，且能仅凭<code>/usr</code>（<code>/usr/lib/sysusers.d</code>、<code>/usr/lib/tmpfiles.d</code>、<code>/usr/share/factory/etc</code>、<code>systemd-firstboot</code>）从零自举生成<code>/etc</code>与<code>/var</code></td>
+<td><strong>纯粹Stateless OS &#x2F; 每次开机皆为Factory Reset</strong>：如纯Usr-only DDI镜像，每次重启连<code>/etc/machine-id</code>与主机密钥均重新生成</td>
+</tr>
+</tbody></table>
+<p>使用注意：</p>
+<ul>
+<li>只要启用任意易失模式（非<code>no</code>），<code>systemd-nspawn</code>会自动隐式开启<code>ReadOnly=yes</code>，保证底层磁盘镜像绝不被写入。</li>
+<li><code>Volatile=</code>的作用范围<strong>仅限根文件系统（或<code>state</code>模式下的<code>/var/</code>）</strong>，不影响通过<code>Bind=</code>&#x2F;<code>BindReadOnly=</code>等显式挂载的目录，因此可以搭配<code>Bind=</code>将需要持久化的数据目录（如<code>/var/lib/&lt;app&gt;</code>）覆盖挂载回来。</li>
+<li>与<code>PrivateUsers=</code>（UserNS）组合时的注意点：<ul>
+<li><code>Volatile=state</code>会在对根文件系统完成<code>remount_idmap</code>之后再挂载<code>/var</code>的<code>tmpfs</code>（<code>nspawn</code>专门拆出了后置阶段<code>setup_volatile_mode_after_remount_idmap()</code>），与<code>PrivateUsers=pick</code>（<code>-U</code>）+ 只读DDI镜像 + <code>Bind=...:idmap</code>&#x2F;<code>:rootidmap</code>天然兼容。</li>
+<li><code>Volatile=overlay</code>最初（2018年）是为兼容传统目录&#x2F;镜像的一次性沙箱而设计，早于<code>MOUNT_ATTR_IDMAP</code>；在<code>PrivateUsers=pick</code>（<code>-U</code>）模式下它会<strong>先</strong>叠<code>overlayfs</code>再尝试对<code>/</code>做<code>remount_idmap</code>，而Linux内核不支持对<code>overlayfs</code>本身执行<code>MOUNT_ATTR_IDMAP</code>，退化到<code>recursive_chown</code>时又因<code>overlayfs</code>顶层<code>/</code>（<code>tmpfs</code> upper）已是<code>uid_shift</code>而跳过递归，导致0:0归属的只读镜像（如EROFS）的<code>lowerdir</code>未完成ID映射。若确需对0:0只读DDI镜像使用<code>Volatile=overlay</code>，应配合<code>PrivateUsers=managed</code>（由<code>systemd-mountfsd</code>先对镜像完成ID映射再叠<code>overlayfs</code>，但不支持<code>Bind=...:idmap</code>&#x2F;<code>:rootidmap</code>）或<code>PrivateUsers=no</code>。</li>
+</ul>
+</li>
+</ul>
 <h3 id="设备节点映射"><a href="#设备节点映射" class="headerlink" title="设备节点映射"></a>设备节点映射</h3><p>对于设备节点，除了设置<code>Bind=/dev/设备</code>外，还需要编辑对应的<code>systemd-nspawn@容器名.service</code>，添加：</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">[Service]</span><br><span class="line">DeviceAllow=/dev/设备 rw</span><br></pre></td></tr></table></figure>
 

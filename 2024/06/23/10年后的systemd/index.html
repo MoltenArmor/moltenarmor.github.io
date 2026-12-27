@@ -27,7 +27,7 @@
 <meta property="og:description" content="译自：darknedgy.net。 1我并不确定自己是否真的热衷于重新实现NetworkManager…… —— Lennart Poettering，2011年3月 十年前，systemd 首次出现在世人面前，迅速成为近代历史上最持久、最具争议性和两极分化的软件之一，尤其是在 GNU&#x2F;Linux 世界中。然而，自 2012 年至 2014 年的大规模社区论战以来，围绕 systemd">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2024-06-23T00:31:25.000Z">
-<meta property="article:modified_time" content="2026-06-11T14:15:42.917Z">
+<meta property="article:modified_time" content="2026-12-27T16:48:07.114Z">
 <meta property="article:author" content="Kwok &quot;Molten_Armor&quot; Guy">
 <meta property="article:tag" content="systemd">
 <meta property="article:tag" content="译文">
@@ -120,7 +120,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">44</span>
+          <span class="site-state-item-count">45</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -200,7 +200,7 @@
         <i class="far fa-calendar-check"></i>
       </span>
       <span class="post-meta-item-text">更新于</span>
-      <time title="修改时间：2026-06-11 22:15:42" itemprop="dateModified" datetime="2026-06-11T22:15:42+08:00">2026-06-11</time>
+      <time title="修改时间：2026-12-28 00:48:07" itemprop="dateModified" datetime="2026-12-28T00:48:07+08:00">2026-12-28</time>
     </span>
     <span class="post-meta-item">
       <span class="post-meta-item-icon">
@@ -254,7 +254,7 @@
 <p>关于 Linux，有两个普遍的误解。第一，认为只有一个 Linux 操作系统。实际上，Linux 是 Corel、红帽等公司制作的 600 兆字节操作系统中的一个 16 兆字节的内核。Linux 可以比喻为汽车的发动机，但如果你只把发动机放在车道上，是无法开车送孩子上学的。</p>
 <p>我们的工作是让人们明白，这场革命是关于开源软件的，而非仅仅是关于 Linux 的。Linux 只是这场运动的“代言人”而已。第二个谬论是认为 Linux 是由 18 岁的孩子们在地下室编写的，但实际上，大部分代码是由专业的工程团队编写的。</p>
 </blockquote>
-<p>另一个迹象是互联网泡沫时期——为了搭上 IPO 顺风车而成立的 Linux 公司数量多得令人难以置信。Turbolinux、LynuxWorks、Stormix、Linuxcare、Cobalt Networks 和 LinuxOne 只是众多昙花一现的创业公司中的一部分。当时，<a target="_blank" rel="noopener" href="https://web.archive.org/web/20000815085336/http://www.lwn.net/stocks/">LWN.net</a>会发布股票清单，详细报道与 Linux 相关的所有金融工具。然而，那个时代最重大的新闻可能是 IBM 宣布将在 2001 年后的三年内向 Linux 投资 10 亿美元。关于 IBM 开源战略的讨论可在 2005 年左右的<a target="_blank" rel="noopener" href="https://pdfs.semanticscholar.org/fe2c/9887a5729fbcb0f57b37b978d25c76b21a06.pdf">这里</a>找到。</p>
+<p>另一个迹象是互联网泡沫时期——为了搭上 IPO 顺风车而成立的 Linux 公司数量多得令人难以置信。Turbolinux、LynuxWorks、Stormix、Linuxcare、Cobalt Networks 和 LinuxOne 都只能算是众多昙花一现的创业公司中的一部分。当时，<a target="_blank" rel="noopener" href="https://web.archive.org/web/20000815085336/http://www.lwn.net/stocks/">LWN.net</a>会发布股票清单，详细报道与 Linux 相关的所有金融工具。不过，那个时代最重大的新闻可能是 IBM 宣布将在 2001 年后的三年内向 Linux 投资 10 亿美元。关于 IBM 开源战略的讨论可在 2005 年左右的<a target="_blank" rel="noopener" href="https://pdfs.semanticscholar.org/fe2c/9887a5729fbcb0f57b37b978d25c76b21a06.pdf">这里</a>找到。</p>
 <p>2020 年的流行词是“<a target="_blank" rel="noopener" href="https://fosdem.org/2020/interviews/daniel-riek/">云原生</a>”，这意味着操作系统被隐藏在多层中间件之下，这些中间件旨在将操作系统抽象为一个可重复使用的应用服务器，以便轻松部署最新、最先进的网络服务。正如 Rudolf Winestock 在<a target="_blank" rel="noopener" href="http://www.winestockwebdesign.com/Essays/Eternal_Mainframe.html">《永恒的主机》</a>一文中所述，这引发了<a target="_blank" rel="noopener" href="https://www.gnu.org/philosophy/who-does-that-server-really-serve.en.html">“服务取代软件”</a>的伦理问题，让理想主义的业余爱好者们感到颇为不安。然而，老练的专业人士则要么漠不关心，要么充满热情。</p>
 <p>多年来，<a target="_blank" rel="noopener" href="https://wiki.gnome.org/GnomeOS/">GnomeOS</a>一直是 Linux 社区的一个宏伟目标。这是因为许多专业人士对 Linux 发行版作为应用部署的中间人角色感到不满——这些发行版拥有自己的打包指南、政策、对上游默认设置的更改，而且还具备“包管理”的概念。Tobias Bernard 在<a target="_blank" rel="noopener" href="https://blogs.gnome.org/tbernard/2020/03/25/there-is-no-linux-platform-2/">《不存在的“Linux”平台》</a>一文中表达了这种情绪。Bernard 认为，碎片化带来的损害之一是下游维护人员会对桌面环境进行修改，例如“随意添加 Dock、桌面图标，或者启用&#x2F;禁用系统托盘”。显然，这种不负责任的行为可能会导致未来的灾难，就像维护程序的源代码一样。</p>
 <p>无论如何，最近一次实现 GnomeOS 愿景的努力包括 Flatpak、OSTree、BuildStream 和 Freedesktop SDK（基本上就是一个由 BuildStream 文件组成的发行版），这次似乎是最有可能成功的尝试。在这个崭新的世界中，“传统”发行版将如何适应，仍然是一个悬而未决的问题。</p>
@@ -541,7 +541,7 @@
 </blockquote>
 <p>截至 <a target="_blank" rel="noopener" href="https://lists.freedesktop.org/archives/systemd-devel/2015-June/033170.html">2015 年 6 月</a>，在 systemd-221 版本中，kdbus 支持已成为可强制的构建时选项，并被鼓励在上游发行版的开发和测试分支中使用。从 <a target="_blank" rel="noopener" href="https://lists.fedoraproject.org/archives/list/devel@lists.fedoraproject.org/thread/JCY6QY4GNMZ43A2WO7SYAS5EZNG44P3H/">2015 年 7 月</a>开始，kdbus 被包含在 Fedora Rawhide 内核中，直到 2015 年 11 月才被移除。</p>
 <p>最后，但同样重要的是，cgroupv2 朝着统一 cgroup 层次结构的方向进行了重新设计。当时对此的<a target="_blank" rel="noopener" href="https://lwn.net/Articles/574317/">概述</a>是：不再将每个 cgroup 控制器与独立的树&#x2F;层次结构相关联，而是将它们全部合并到一个层次结构中。然而，更大的问题是，在 2013 年提出这一想法时，Lennart 设想 cgroups 应该具有严格的单一写入者约束，即系统上只允许一个进程写入树，<a target="_blank" rel="noopener" href="https://lwn.net/Articles/556129/">不允许</a>对子树进行委派。由于 systemd（即 PID 1 进程）将 cgroups 作为核心功能，并在大多数 GNU&#x2F;Linux 系统中被广泛采用，这使得 systemd 成为了 cgroups 使用上的事实垄断者，这对容器运行时开发人员和高级用户不利——除非他们放弃 systemd。</p>
-<p>这是 2013 年一件不可忽视的事件，LWN 对此进行了大量报道。但令人惊讶的是，作为 systemd 传奇中的关键时刻，它却被许多人遗忘了。cgroupv2 与 GNOME&#x2F;logind、kdbus 和 udev 一起渗透进 GNU&#x2F;Linux，形成了一个相互关联的系统。GNOME 和 systemd 开发者的主要辩护之一是，GNOME 并不依赖于 systemd，而只依赖于 logind，理论上 logind 可以通过其他实现来模拟（尽管 systemd 自身的接口稳定性图表并非如此）。但在这些新进展面前，这种说法变得毫无意义。GNOME 的 Olav Vitters <a target="_blank" rel="noopener" href="https://lists.debian.org/debian-devel/2013/10/msg00935.html">承认了这一点</a>。在 <a target="_blank" rel="noopener" href="https://lists.debian.org/debian-ctte/2013/12/msg00149.html">2013 年 12 月</a>，负责 Debian GNOME 打包的 Josselin Mouette 解释说：</p>
+<p>这是 2013 年一件不可忽视的事件，LWN 对此进行了大量报道。但令人惊讶的是，作为 systemd 传奇中的关键时刻，它却被许多人遗忘了。cgroupv2 与 GNOME&#x2F;logind、kdbus 和 udev 一起渗透进 GNU&#x2F;Linux，形成了一个相互关联的系统。GNOME 和 systemd 开发者的主要辩护之一是，GNOME 并不依赖 systemd，只依赖 logind，理论上 logind 可以通过其他实现来模拟（尽管 systemd 自身的接口稳定性表明并非如此）。但在这些新进展面前，这种说法变得毫无意义。GNOME 的 Olav Vitters <a target="_blank" rel="noopener" href="https://lists.debian.org/debian-devel/2013/10/msg00935.html">亲口承认了这一点</a>。在 <a target="_blank" rel="noopener" href="https://lists.debian.org/debian-ctte/2013/12/msg00149.html">2013 年 12 月</a>，负责 Debian GNOME 打包的 Josselin Mouette 解释说：</p>
 <blockquote>
 <p>systemd 开发者正在与内核 cgroups 开发者密切合作，为 cgroup v1 被废弃后的第三阶段做准备。我不确定 cgmanager 是否能够做到同样的事情：据我与更了解情况的人的讨论得知，它只是将当前的 cgroups API 以 D-Bus 调用的形式暴露出来，这种方法在 cgroups API 发生变化时无法透明地工作。因此，我们最终可能只有一个可用的 cgroups 仲裁者：systemd。</p>
 <p>其他部分必须迁移到基于 D-Bus 的接口。问题是，到目前为止，systemd 和 cgmanager 的开发者尚未就一个公共 API 达成一致。对于那些使用 cgroups 的服务，其后果不难推断——一些服务将仅支持 systemd，一些将通过编写更复杂的代码以同时支持两者，还有一些将等待一个“标准”出现，而不会在过渡方面投入精力。</p>
@@ -604,7 +604,7 @@
 <li>许多具体的或计划中的发展，例如 GNOME 对 systemd 不同组件依赖的不断增加、kdbus 看似不可避免的到来、整个 D-Bus 生态系统的彻底改造、停止在非 systemd 系统上支持 udev 的计划、将 kdbus API 用于 libudev 的计划，以及重新设计的 cgroupv2 API 的单一写入者限制——所有这些发展在相对较短的时间内交汇在一起，造成了一种不可阻挡的趋势——发行版要么被整合，要么变得无关紧要。</li>
 <li>systemd 围绕其原作者的宏伟愿景构建，这个愿景并未被完全阐述，但可以通过阅读其开发者的早期材料来重建。其预期的使用方式（普遍的套接字和 D-Bus 激活）与实际使用情况不符，再加上几次被内核维护者挫败，导致项目整体方向丧失，开发变得越来越随意、被动，甚至接近于停滞（这通常被更委婉地称为 “成熟”）。</li>
 <li>由于 GNOME&#x2F;Red Hat&#x2F;SUSE 在过去几年里不断尝试通过 D-Bus 接口和 D-Bus 激活进行服务管理，但均未取得成功，因此 systemd 先天对它们具有一定的吸引力。相反，直到相对较晚的时候，这项工作才成为 Upstart 或其他任何 init 系统的关注重点。</li>
-<li>即使软件是自由的，马基雅维利主义和联盟政治也不会消失。</li>
+<li>即使软件是“自由”的，<strong>马基雅维利主义</strong>和<strong>联盟政治</strong>也不会消失。</li>
 </ol>
 <h1 id="systemd的技术批评"><a href="#systemd的技术批评" class="headerlink" title="systemd的技术批评"></a>systemd的技术批评</h1><p>systemd 不是一个基于依赖关系的 init 系统，这或许听起来有些离奇。毕竟，它为编写单元文件的开发者提供了丰富的依赖类型。确切的数量难以精确计算，因为 systemd 内部对依赖的理解与它向用户展示的有所不同，且许多配置选项要么具有类似依赖的副作用，要么最终被转换为实际的依赖关系。</p>
 <p>十年来，仍没有一份令人满意的 systemd 架构系统化概述。我们不得不通过浏览邮件列表、Bug 报告和源代码来深入理解。例如，在<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/issues/4787">这个 Bug 报告</a>中，一位用户对于一个失败的服务仍能满足<code>Wants=</code>依赖感到困惑。对此，Poettering 模糊地回应道：“systemd 是一个作业引擎”，随后 <a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/issues/4756#issuecomment-266266049">Andrei Borzenkov 进一步解释</a>：“systemd 确实是一个作业引擎，并且在作业之间定义了依赖关系。”</p>
