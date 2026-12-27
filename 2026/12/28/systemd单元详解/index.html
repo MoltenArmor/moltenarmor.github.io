@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha256-XOqroi11tY4EFQMR9ZYwZWKj5ZXiftSx36RRuC3anlA=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"blog.icku.eu.org","root":"/","images":"/images","scheme":"Muse","darkmode":false,"version":"8.20.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js"></script>
+
+    <meta name="description" content="systemd 是一个事件驱动的对象管理系统。它将原始的内核资源和用户空间子系统封装为一种通用的对象类型——“单元”（Unit）。这些单元对象通过名为“作业”（Job）的传播机制进行调度，并由名为 Manager 的单例对象动态管理。Manager 负责在“事务”（Transaction）中执行作业的同类合并、循环排序和一致性检查，然后调度作业，这一阶段是引入依赖关系的主要节点。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="systemd单元详解">
+<meta property="og:url" content="https://blog.icku.eu.org/2026/12/28/systemd%E5%8D%95%E5%85%83%E8%AF%A6%E8%A7%A3/index.html">
+<meta property="og:site_name" content="Mokumesei Manor">
+<meta property="og:description" content="systemd 是一个事件驱动的对象管理系统。它将原始的内核资源和用户空间子系统封装为一种通用的对象类型——“单元”（Unit）。这些单元对象通过名为“作业”（Job）的传播机制进行调度，并由名为 Manager 的单例对象动态管理。Manager 负责在“事务”（Transaction）中执行作业的同类合并、循环排序和一致性检查，然后调度作业，这一阶段是引入依赖关系的主要节点。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.icku.eu.org/images/systemd-status.png">
+<meta property="article:published_time" content="2026-12-27T16:47:00.000Z">
+<meta property="article:modified_time" content="2026-12-27T17:28:12.972Z">
+<meta property="article:author" content="Kwok &quot;Molten_Armor&quot; Guy">
+<meta property="article:tag" content="systemd">
+<meta property="article:tag" content="系统启动">
+<meta property="article:tag" content="Unit">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.icku.eu.org/images/systemd-status.png">
+
+
+<link rel="canonical" href="https://blog.icku.eu.org/2026/12/28/systemd%E5%8D%95%E5%85%83%E8%AF%A6%E8%A7%A3/">
+
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://blog.icku.eu.org/2026/12/28/systemd%E5%8D%95%E5%85%83%E8%AF%A6%E8%A7%A3/","path":"2026/12/28/systemd单元详解/","title":"systemd单元详解"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>systemd单元详解 | Mokumesei Manor</title>
+  
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Mokumesei Manor</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%8D%95%E5%85%83%EF%BC%88Unit%EF%BC%89"><span class="nav-number">1.</span> <span class="nav-text">单元（Unit）</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8D%95%E5%85%83%E6%96%87%E4%BB%B6"><span class="nav-number">1.1.</span> <span class="nav-text">单元文件</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%8D%95%E5%85%83%E6%96%87%E4%BB%B6%E7%9A%84%E6%A0%BC%E5%BC%8F"><span class="nav-number">1.1.1.</span> <span class="nav-text">单元文件的格式</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%8D%95%E5%85%83%E6%96%87%E4%BB%B6%E5%8D%A0%E4%BD%8D%E7%AC%A6"><span class="nav-number">1.1.2.</span> <span class="nav-text">单元文件占位符</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Unit%E6%AE%B5"><span class="nav-number">1.1.3.</span> <span class="nav-text">Unit段</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Install%E6%AE%B5"><span class="nav-number">1.1.4.</span> <span class="nav-text">Install段</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Service%E6%AE%B5"><span class="nav-number">1.1.5.</span> <span class="nav-text">Service段</span></a></li></ol></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E6%80%8E%E4%B9%88%E9%80%89Type"><span class="nav-number">2.</span> <span class="nav-text">怎么选Type</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">Kwok "Molten_Armor" Guy</p>
+  <div class="site-description" itemprop="description">Just another blog about Linux, systemd, and something more.</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">45</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">18</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">55</span>
+        <span class="site-state-item-name">标签</span>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/MoltenArmor" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;MoltenArmor" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:kwokjuy@163.com" title="E-Mail → mailto:kwokjuy@163.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://blog.icku.eu.org/2026/12/28/systemd%E5%8D%95%E5%85%83%E8%AF%A6%E8%A7%A3/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="Kwok "Molten_Armor" Guy">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Mokumesei Manor">
+      <meta itemprop="description" content="Just another blog about Linux, systemd, and something more.">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="systemd单元详解 | Mokumesei Manor">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          systemd单元详解
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-28 00:47:00 / 修改时间：01:28:12" itemprop="dateCreated datePublished" datetime="2026-12-28T00:47:00+08:00">2026-12-28</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/systemd/" itemprop="url" rel="index"><span itemprop="name">systemd</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>systemd 是一个事件驱动的对象管理系统。它将原始的内核资源和用户空间子系统封装为一种通用的对象类型——“单元”（Unit）。这些单元对象通过名为“作业”（Job）的<strong>传播机制</strong>进行调度，并由名为 Manager 的单例对象动态管理。Manager 负责在“事务”（Transaction）中执行作业的同类合并、循环排序和一致性检查，然后调度作业，这一阶段是引入依赖关系的主要节点。</p>
+<span id="more"></span>
+
+<h1 id="单元（Unit）"><a href="#单元（Unit）" class="headerlink" title="单元（Unit）"></a><a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.c">单元（Unit）</a></h1><p>单元是 systemd 为最终用户建模时采用的核心抽象概念，是系统资源的抽象化对象。每个单元都具备特定的方法（如启动、停止、重载等），这些方法被保存在每种单元类型特定的虚函数表（Vtable）中。也就是说，单元类型决定了单元接受的方法集合。<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/basic/unit-def.h#L13">单元类型</a>有 12 种：</p>
+<ol>
+<li>Service Unit：系统服务</li>
+<li>Target Unit：多个 Unit 组成的一个组</li>
+<li>Device Unit：硬件设备</li>
+<li>Mount Unit：文件系统的挂载点</li>
+<li>Automount Unit：自动挂载点</li>
+<li>Path Unit：监听的文件系统路径</li>
+<li>Scope Unit：不是由 systemd 启动的外部进程</li>
+<li>Slice Unit：CGroup 资源组</li>
+<li>Snapshot Unit：systemd 快照，可以保存系统状态，并在之后切回（在 systemd v228 被废弃）</li>
+<li>Socket Unit：用于进程间通信的 Socket</li>
+<li>Swap Unit：Swap 文件或分区的挂载点</li>
+<li>Timer Unit：定时器</li>
+</ol>
+<p>每个单元都是一个状态机，它们的生命周期是一个循环，加载状态（Load State）代表着它们在 Manager 中的加载情况：</p>
+<ul>
+<li><code>loaded</code>：已加载单元。</li>
+<li><code>masked</code>：已屏蔽单元，不关心实际存在性，一律视为不存在。</li>
+<li><code>not-found</code>：单元文件丢失，无法加载。</li>
+<li><code>bad-setting</code>：单元文件格式错误，无法加载。</li>
+<li><code>error</code>：其他的异常无法加载情况。</li>
+</ul>
+<p><a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/basic/unit-def.h#L42">活动状态（Active State）</a>代表着它们的生命周期的一个节点：</p>
+<p><img src="/images/systemd-status.png" alt="systemd-status.png"></p>
+<ul>
+<li><code>inactive</code>：单元（还）没有启动。</li>
+<li><code>activating</code>：正在执行单元的启动作业中。</li>
+<li><code>deactivating</code>：正在执行单元的停止作业中。</li>
+<li><code>active(running)</code>：成功启动单元，单元仍在运行中。</li>
+<li><code>active(exited)</code>：Oneshot 服务单元已运行成功并正常退出。</li>
+<li><code>active(waiting)</code>：已运行（定时器或触发器），正在等待事件发生。</li>
+<li><code>failed</code>：单元状态异常，可能是单元的作业执行失败，也可能是单元的主进程异常退出。</li>
+<li><code>maintenance</code>：单元处于维护状态。</li>
+<li><code>refreshing</code>：单元正在刷新。</li>
+</ul>
+<p>单元内部保存的通用元信息包括<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.h#L218">加载状态（Load State）</a>、描述（Description）、文档（Documentation）以及在特定情况下导致单元的某些行为发生变化的布尔值，等等。单元内部还包含一个<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.h#L229">哈希表（Hash Map），用于存储其依赖项（Dependency）</a>，以及条件（Condition）和断言（Assertion）检查的列表。每个单元都有一个表示状态变更请求的<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.h#L266">作业槽（Job Slot）</a>，除此之外，它们还包含了对运行自己的 Manager 的<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.c#L490">加载队列（Load Queue）</a>、<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.c#L2524">运行队列（Run Queue）</a>和<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.c#L524"> D-Bus 队列（D-Bus Queue）</a>的引用，以及与单元执行状态相关的各种数据。systemd 通过这些元数据<strong>在单元内部实现</strong>了过去需要通过 Shell 脚本实现的绝大部分功能，这极大地减少了在引导过程中需要启动的进程，节省了系统的开支，提高了性能。</p>
+<p>单元属性（Unit Properties）是单元内部通用元信息的外部暴露机制，它们通过虚函数表（Vtable）中定义的<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.h#L664"> <code>bus_set_property</code> </a>和<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.h#L667"> <code>bus_commit_properties</code> </a>方法提供对内部数据的 D-Bus 接口访问和&#x2F;或修改。通过这些接口，用户和其他服务可以查询单元状态或配置单元行为。根据来源和允许的修改时机，单元属性分为以下几类：</p>
+<table>
+<thead>
+<tr>
+<th>属性类别</th>
+<th><code>StartTransientUnit</code>接口调用时提供</th>
+<th>单元文件内或<code>systemd-run -p</code>设置</th>
+<th>运行时动态修改（D-Bus）</th>
+<th>典型示例</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>运行时可修改</strong></td>
+<td>Y</td>
+<td>Y</td>
+<td>Y</td>
+<td><code>Description</code>、<code>Documentation</code>等一般元信息，<code>CPUWeight</code>、<code>MemoryMax</code>等CGroup资源限制</td>
+<td>最常见的属性类型，可以通过任何来源提供，也可以在单元创建后，通过D-Bus <code>SetProperties</code>接口动态修改</td>
+</tr>
+<tr>
+<td><strong>单元创建后固定</strong></td>
+<td>Y</td>
+<td>Y</td>
+<td>N</td>
+<td><code>StopWhenUnneeded</code>、<code>ExecStart</code>、<code>OnCalendar</code>等不可逆的元信息</td>
+<td>单元创建时必须设置，创建后就不可修改</td>
+</tr>
+<tr>
+<td><strong>瞬态创建专用</strong></td>
+<td>Y</td>
+<td>N</td>
+<td>N</td>
+<td><code>PIDs</code>（<code>.scope</code>单元）</td>
+<td><strong>只能在创建瞬态单元时，通过D-Bus接口（<code>StartTransientUnit</code>）传递</strong>，它们在单元文件中没有对应的配置项，也无法通过<code>systemd-run</code>命令行的<code>-p</code>选项设置</td>
+</tr>
+<tr>
+<td><strong>系统内部状态</strong></td>
+<td>N</td>
+<td>N</td>
+<td>N</td>
+<td><code>ActiveState</code>、<code>LoadState</code>、<code>MainPID</code>、<code>InvocationID</code>等仅在运行时有意义的元信息</td>
+<td>由systemd内部管理和更新，用户只能查询（只读），它们反映了单元的当前运行状态或内部标识</td>
+</tr>
+</tbody></table>
+<p>单元的<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/unit.h#L604">活动状态（Active State）</a>保存在单元的Vtable中，通用的活动状态包括<code>active</code>、<code>activating</code>、<code>inactive</code>、<code>deactivating</code>、<code>failed</code>、<code>reloading</code>和<code>maintenance</code>。每种类型的单元都有一个<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/service.c#L57">状态映射表</a>，将该类型特定的活动状态映射到通用的活动状态。</p>
+<p>单元的本质功能是，在传播状态变化时作为通用的“节点”。除了这种作用之外，单元并不是一个高度内聚的抽象概念——这意味着它们在各个方面都可能存在不一致性。例如，某种单元包含的隐式依赖和默认依赖是什么？是否可以通过单元文件加载？是否长期存在（不可Unload）？是否支持特定的依赖模式？是否支持特定的作业（启动、停止或重载）？是否封装进程？甚至于：是否存在失败状态？不同类型的单元的这些属性都是可能存在差异的。</p>
+<h2 id="单元文件"><a href="#单元文件" class="headerlink" title="单元文件"></a>单元文件</h2><p>单元文件（Unit Files）无非就是通过文件系统中的显式元数据清单加载单元对象的一种方式。它在形式上似乎是声明式的，但事实上不是，因为 Manager 实际上会顺序执行单元文件中的某些指令，例如<code>ExecStart=</code>，而且它也不能确保单元文件中定义的操作的原子性。</p>
+<p>单元文件具有独特的“单元安装”逻辑（<code>[Install]</code>段），该逻辑与 systemd 的单元和作业机制的其他部分<strong>完全没有关系</strong>，<strong>它仅仅只是一些管理员操作的快捷方式</strong>，遵循纯字典排序。<code>systemctl enable</code>的作用就是执行单元文件中的<code>[Install]</code>段，大体上来说，有两大类：</p>
+<ul>
+<li>设置别名单元：<code>[Install]</code>段内容为<code>Alias=别的单元</code>。</li>
+<li>设置反向依赖：<code>[Install]</code>段的内容为<code>WantedBy=</code>，通过添加默认目标（Default Target）的依赖项，systemd可以在系统初始的启动事务中启动该单元。</li>
+</ul>
+<p>systemd 加载单元文件时是有顺序的，大体上如下：</p>
+<table>
+<thead>
+<tr>
+<th>系统单元目录</th>
+<th>描述</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/etc/systemd/system</code></td>
+<td>本地配置的系统单元</td>
+</tr>
+<tr>
+<td><code>/usr/local/lib/systemd/system</code></td>
+<td>本地软件包安装的系统单元（默认不创建该目录）</td>
+</tr>
+<tr>
+<td><code>/usr/lib/systemd/system</code></td>
+<td>发行版软件包安装的系统单元</td>
+</tr>
+</tbody></table>
+<p>当执行<code>systemctl enable</code>时，便会在<code>/etc/systemd/system</code>目录下创建指向对应单元文件的软链接，具体来说：</p>
+<ul>
+<li>如果是别名，就直接在<code>/etc/systemd/system</code>目录下创建指向目标的软链接。</li>
+<li>如果是反向依赖，就在<code>/etc/systemd/system</code>目录下的对应服务的<code>*.wants/</code>子目录创建指向目标的软链接。</li>
+<li>其效果和手动执行类似操作（创建<code>.wants/</code>目录，然后创建软链接）<strong>完全没有区别</strong>。</li>
+</ul>
+<p>但是，需要注意的是，<strong>systemd 并不关心符号链接所指向的目标</strong>，<code>*.wants/</code>目录中的符号链接<strong>仅仅用于确定依赖的服务名</strong>，真正的服务文件并不受符号链接指向的目标决定，<strong>而是受 systemd 的目录读取顺序决定</strong>，也就是说，即使<code>.wants/</code>目录中的符号链接指向的目标是<code>/usr/lib/systemd/system/</code>中的服务文件，<code>/etc/systemd/system/</code>中的同名服务在启动时也仍然会覆盖<code>/usr/lib/systemd/system/</code>中的服务（实际上，在很老的版本中，systemd 确实是遵循符号链接所指向的目标的，但是在新版本的 systemd 版本中并不遵循，这是为了确保不会破坏依赖关系和用户自定义设置，不过，systemd 可能会在启动时给出提醒）。</p>
+<p>在命令行中，如果省略后缀，systemd 默认单元类型为<code>.service</code>。</p>
+<h3 id="单元文件的格式"><a href="#单元文件的格式" class="headerlink" title="单元文件的格式"></a>单元文件的格式</h3><p>单元文件本质上是普通的文本文件，使用Freedesktop组织的<code>.desktop</code>配置文件格式：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><span class="line">[Unit]</span><br><span class="line">Description=StarAgent2.0  # 描述</span><br><span class="line">After=syslog.target network.target nss-lookup.target network.service    # 只是启动顺序晚于这些service，没有依赖关系</span><br><span class="line">Wants=network-online.target  # 弱依赖，Wants=bb.service，启动依赖bb，但是bb启动失败，不会影响自己的启动</span><br><span class="line">Requires=network.service  # 强依赖，启动依赖network.service,network.service启动失败，自己也会启动失败</span><br><span class="line"></span><br><span class="line">[Service]</span><br><span class="line">Type=forking    # 启动方式，下面见细节</span><br><span class="line">KillMode=none    # 默认值是control-group，但是需要根据需求判断</span><br><span class="line">PIDFile=/run/staragentd.pid    # 如果Type=forking，那么必须要设定PIDFile=</span><br><span class="line">ExecStartPre=-/usr/local/pre_log_aa.sh    # 启动当前服务之前执行的命令，路径开头加&quot;-&quot;表示若找不到文件并不失败</span><br><span class="line">ExecStart=/home/staragent/bin/agent.sh start    # systemctl restart xxx.service执行逻辑，就是先执行ExecStop后面的命令，后执行ExecStart后面的命令</span><br><span class="line">ExecStartPost=-/usr/local/post_log_aa.sh    # 启动当前服务之后执行的命令，路径开头加&quot;-&quot;表示忽略这些命令的出错</span><br><span class="line">ExecStop=/home/staragent/bin/agent.sh stop    # /home/staragent/bin/agent.sh stop就是停止服务时的命令，可以包含空格，默认为发送SIGTERM，也就是kill -15，然后等待90秒后再发送SIGKILL</span><br><span class="line">KillSignal=SIGTERM    # 设置杀死进程的 第一步使用什么信号 ,默认SIGTERM</span><br><span class="line">TimeoutStopSec=10</span><br><span class="line">SendSIGKILL=yes    # 是否在超过 TimeoutStopSec= 时间后， 使用 SIGKILL 信号杀死依然残存的进程。默认值为&quot;yes&quot;</span><br><span class="line">Restart=on-failure    # 意外退出，systemd自动拉起功能</span><br><span class="line">RestartSec=1    # 意外退出，systemd自动拉起功能，1s后拉起</span><br><span class="line">TimeoutSec=60    # 当xxx.service 不能在规定时间启动的超时时间</span><br><span class="line">SuccessExitStatus=0    # 正常退出的返回值</span><br><span class="line">PrivateTmp=true    # 使用隔离的临时文件存储区域，并自动在服务结束时清理</span><br><span class="line">DynamicUser=yes    # 替代User=nobody的新规范，使用动态生成的伪用户运行服务</span><br><span class="line">WorkingDirectory=    # 指定工作目录，即程序启动时的根目录</span><br><span class="line"></span><br><span class="line">[Install]    # 如果你想进行systemctl enable xxx.service就必须包含[Install] 区域，不包含[Install]区域，就不能执行systemctl enable。这个unit就会是一个static类型的unit</span><br><span class="line"></span><br><span class="line">WantedBy=multi-user.target</span><br><span class="line"># multi-user.target用于系统级服务，相当于运行级别3</span><br><span class="line"># 用户级服务统一使用default.target</span><br></pre></td></tr></table></figure>
+<p>单元文件分成几个段。每个段的第一行是用方括号表示的段名，比如<code>[Unit]</code>。注意，单元文件的所有键和值都是大小写敏感的。</p>
+<p>部分单元文件的文件名末尾有<code>@</code>符号，这意味着它是一个可以被复用的模板单元，在启动实例时，需要在<code>@</code>后加上实例的标识符。</p>
+<h3 id="单元文件占位符"><a href="#单元文件占位符" class="headerlink" title="单元文件占位符"></a>单元文件占位符</h3><p>在 Unit 文件中，有时会需要使用到一些与运行环境有关的信息，这些信息可以使用占位符来表示，然后在实际运行被动态地替换实际的值：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">%n：完整的 Unit 文件名字，包括 .service 后缀名</span><br><span class="line">%p：Unit 模板文件名中 @ 符号之前的部分，不包括 @ 符号</span><br><span class="line">%i：Unit 模板文件名中 @ 符号之后的部分，不包括 @ 符号和 .service 后缀名</span><br><span class="line">%t：存放系统运行文件的目录，通常是 &quot;run&quot;</span><br><span class="line">%u：运行服务的用户，如果 Unit 文件中没有指定，则默认为 root</span><br><span class="line">%U：运行服务的用户 ID</span><br><span class="line">%h：运行服务的用户 Home 目录，即 $&#123;HOME&#125; 环境变量的值</span><br><span class="line">%s：运行服务的用户默认 Shell 类型，即 $&#123;SHELL&#125; 环境变量的值</span><br><span class="line">%m：实际运行节点的 Machine ID，对于运行位置每个的服务比较有用</span><br><span class="line">%b：Boot ID，这是一个随机数，每个节点各不相同，并且每次节点重启时都会改变</span><br><span class="line">%H：实际运行节点的主机名</span><br><span class="line">%v：内核版本，即 &quot;uname -r&quot; 命令输出的内容</span><br><span class="line">%%：一个普通的百分号</span><br></pre></td></tr></table></figure>
+
+<h3 id="Unit段"><a href="#Unit段" class="headerlink" title="Unit段"></a><code>Unit</code>段</h3><p><code>[Unit]</code>段用来定义单元的通用元数据，以及与其他单元的关系。它的主要字段如下：</p>
+<ul>
+<li><code>Description</code>：简短描述。</li>
+<li><code>Documentation</code>：文档地址。</li>
+<li><code>Wants</code>：在启动当前单元时，无条件地传播启动作业到这里列出的单元。</li>
+<li><code>Requires</code>：有三重效果，在启动当前单元时，传播启动作业到这里列出的单元；如果这里列出的单元的启动作业在当前单元的启动作业执行时（或在执行前）失败，那么将当前单元的启动作业置为失败状态；在停止这里列出的单元时，反向传播停止作业到当前单元。</li>
+<li><code>BindsTo</code>：当前单元的任何作业（除了重载作业）都会传播给这里列出的所有单元。并且当前单元的任何状态变化都会同步到这里列出的所有单元。</li>
+<li><code>Before</code>：强制指定单元的作业之间的先后顺序，当前单元的作业必须在这里列出的单元执行之前执行。</li>
+<li><code>After</code>：强制指定单元的作业之间的先后顺序，当前单元的作业必须在这里列出的单元执行之后执行。</li>
+<li><code>Conflicts</code>：两个效果，在启动当前单元时，列表中的所有单元都将被传播停止作业；在启动列表中的某个单元，当前单元也会被传播停止作业。</li>
+<li><code>Condition...</code>：当前单元执行运行作业时必须满足的条件，否则不会运行。</li>
+<li><code>Assert...</code>：当前单元执行运行作业时必须满足的条件，否则会报告启动作业失败。</li>
+</ul>
+<h3 id="Install段"><a href="#Install段" class="headerlink" title="Install段"></a><code>Install</code>段</h3><p><code>[Install]</code>通常是单元文件的最后一个段，用来定义它被启用时的行为。它的主要字段如下：</p>
+<ul>
+<li><code>WantedBy</code>：添加反向依赖。</li>
+<li><code>RequiredBy</code>：添加反向强依赖。</li>
+<li><code>Alias</code>：设置为指向其他 Unit 的别名。</li>
+<li><code>Also</code>：当前 Unit 启用时，会被同时启用的其他 Unit。</li>
+</ul>
+<h3 id="Service段"><a href="#Service段" class="headerlink" title="Service段"></a><code>Service</code>段</h3><p><code>[Service]</code> 区块用来 Service 单元的配置，只有 Service 类型的 Unit 才有这个区块。它的主要字段如下：</p>
+<ul>
+<li><code>Type=</code>：<strong>定义服务单元的进程生命周期模型与启动作业（Start Job）的完成判定逻辑</strong>。该配置直接决定了 systemd 如何追踪主进程（<code>MainPID</code>）、何时将单元的活跃状态（<code>ActiveState</code>）置为 <code>active</code>。它有以下几种取值：<ul>
+<li><code>Type=simple</code>：默认类型（在未显式指定 <code>Type=</code> 且设置了 <code>ExecStart=</code>、未设置 <code>BusName=</code> 时生效）。<code>ExecStart=</code> 指定的进程即为主进程（<code>MainPID</code>）；在 systemd 成功 <code>fork()</code> 出子进程后，<strong>不等待 <code>execve()</code> 执行</strong>，立刻判定启动作业成功（<code>JOB_DONE</code>），单元进入 <code>active (running)</code> 状态，并放行下游作业。<ul>
+<li>由于 <code>fork()</code> 调用极少失败，该类型的启动作业几乎不可能失败。这意味着即使后续步骤出错（如可执行文件不存在、指定的运行用户无效等导致 <code>execve()</code> 失败），<strong>systemd 也无法在启动作业阶段同步检测到</strong>，启动作业<strong>仍然会判定为成功</strong>，直到子进程以异常状态码（如 <code>203/EXEC</code>、<code>217/USER</code>）退出时，单元才会被<strong>事后</strong>标记为 <code>failed</code>。</li>
+</ul>
+</li>
+<li><code>Type=exec</code>：systemd 240 引入的类型，行为与 <code>simple</code> 类似，但是区别在于判定节点后移，<strong>只有在 <code>fork()</code> 出子进程、完成执行环境准备，并且成功调用 <code>execve()</code> 切换为目标主进程之后</strong>，systemd 才判定启动作业成功。<ul>
+<li>它会在启动阶段同步拦截可执行文件缺失、权限不足等错误：一旦 <code>execve()</code> 失败，启动作业会立即终止并报错（<code>Job for ... failed</code>），同时单元直接进入 <code>failed</code> 状态，不会错误放行下游依赖。它的设计初衷是在大多数常驻服务场景中替代 <code>simple</code>。</li>
+</ul>
+</li>
+<li><code>Type=oneshot</code>：适用于需要 systemd 执行并确认进程退出码的任务。systemd 必须等待<strong>主进程完整执行完毕并正常退出（返回 <code>0</code> 退出码）后</strong>，才判定启动作业成功。<ul>
+<li>这类服务<strong>没有常驻的运行态</strong>（<code>active (running)</code>）。如果要维持其逻辑状态，需要显式配置 <code>RemainAfterExit=yes</code>，让单元在主进程退出后，转为 <code>active (exited)</code> 状态；如果保持默认的 <code>RemainAfterExit=no</code>，那么单元在执行期间会处于 <code>activating (start)</code>，退出后会直接<strong>跳变</strong>至 <code>inactive (dead)</code>，**活动状态永远都不会是 <code>active</code>**。</li>
+</ul>
+</li>
+<li><code>Type=forking</code>：适用于传统的双叉守护进程（Double-fork Daemon）模型。systemd 执行 <code>ExecStart=</code> 指定的初始进程后，预期该进程会 <code>fork()</code> 出子进程并主动退出，随后<strong>在初始父进程正常退出（退出码为 <code>0</code>）、并且确认存活子进程后</strong>，systemd 判定启动作业成功，并按照特定规则将子进程（之一）确定为主进程，单元进入 <code>active (running)</code>。强烈建议搭配 <code>PIDFile=</code> 使用。<ul>
+<li>这种类型与<code>Type=oneshot</code>比较相似，两者在启动阶段都会等待 <code>ExecStart=</code> 初始进程退出，但是语义截然不同。<code>oneshot</code> 预期任务随进程退出而彻底终结；而 <code>forking</code> 预期初始进程仅仅作为“引导器”，在退出后留下<strong>生命周期长于父进程的子进程</strong>继续<strong>常驻</strong>，提供服务。</li>
+<li><code>PIDFile=</code>：绝大多数情况下仅可配合 <code>Type=forking</code> 使用。配置后，systemd 不仅等待初始进程退出，还必须等待该 PID 文件被创建并写入有效 PID（且对应进程存在）后，才确定主进程，并判定启动作业成功。</li>
+<li><code>GuessMainPID=</code>：控制 systemd 是否通过启发式算法从 CGroup 的进程中猜测主进程。该配置仅在 <code>Type=forking</code> 且未设置 <code>PIDFile=</code> 时生效，默认为 <code>yes</code>。</li>
+<li>这种类型相当脆弱，因为它可以制造出<strong>不存在主进程的服务</strong>（<code>Type=forking</code> + <code>GuessMainPID=no</code> + 不设置<code>PIDFile=</code>），而且多子进程场景下极易猜错 <code>MainPID</code>，导致进程异常退出监控、<code>Restart=</code> 策略及信号投递变得不可靠，因此现代守护进程不推荐使用该类型。</li>
+</ul>
+</li>
+<li><code>Type=dbus</code>：以 D-Bus 总线注册作为就绪判据（如果设置了 <code>BusName=</code> 且未指定 <code>Type=</code>，会自动隐含此类型）。systemd 不会在进程启动时立刻判定成功，而是持续等待 <strong><code>ExecStart=</code> 进程在 D-Bus 系统总线上成功抢占 <code>BusName=</code> 指定的总线名称后</strong>，才判定启动作业成功（若进程在注册前退出，则启动作业失败）。<ul>
+<li>该类型专门用于提供 D-Bus 接口（常配合 D-Bus Activation）的服务，会自动隐含添加对 <code>dbus.socket</code> 的 <code>Requires=</code> 和 <code>After=</code> 依赖。</li>
+</ul>
+</li>
+<li><code>Type=notify</code>：基于同步通知协议的模型。systemd 本身不判断进程的就绪时机，而是在拉起主进程后使其处于 <code>activating (start)</code> 状态，<strong>等待服务进程通过 <code>$NOTIFY_SOCKET</code> 环境变量指定的通知套接字，主动发送 <code>READY=1</code> 消息</strong>（调用 <code>sd_notify()</code>），systemd 收到通知后，才判定启动作业成功；如果在 <code>TimeoutStartSec=</code> 超时前仍未收到通知，启动作业将失败。<ul>
+<li>需要在服务程序中编写对应的协议支持代码。如果发送通知的不是主进程而是其子进程，还需调整 <code>NotifyAccess=</code>（默认为 <code>main</code>，可以按需改为 <code>exec</code> 或 <code>all</code>）。</li>
+</ul>
+</li>
+<li><code>Type=notify-reload</code>（systemd 253+）：在 <code>Type=notify</code> 的基础上原生集成了基于通知协议的平滑重载能力。在执行单元重载（<code>reload</code>）时，systemd 会自动向主进程发送 <code>SIGHUP</code> 信号并将单元置为 <code>reloading</code> 状态，随后<strong>等待服务再次通过通知套接字发回 <code>READY=1</code>（之前可以先发送 <code>RELOADING=1</code>）</strong>，以此确认重载作业完成。</li>
+<li><code>Type=idle</code>：行为与 <code>Type=simple</code> 基本一致，但是实际执行（<code>execve()</code>）会被推迟到<strong>当前事务队列中所有活跃作业（Active Jobs）均调度完成后</strong>才触发（最长阻塞等待 5 秒，超时后强制启动）。主要用于防止控制台 Shell 服务的标准输出与系统启动状态日志交错刷屏，不建议用于常规服务。</li>
+</ul>
+</li>
+<li><code>RemainAfterExit</code>：接受布尔值。当配置为真时，systemd 会保存服务单元的状态，在执行过一次启动作业后，systemd 会认为这个服务处于<code>active</code>的活动状态，即使该单元的所有进程都已经终止。只有在明确地执行一次停止作业后，才会认为这个服务处于<code>inactive</code>的活动状态。</li>
+<li><code>ExecStart</code>：启动当前服务单元时执行的程序。</li>
+<li><code>ExecCondition</code>：执行<code>ExecStartPre</code>之前，用于判断是否执行的程序，如果退出码为0，则直接判定为不必执行，计为启动成功。若前面有个<code>-</code>符号，表示忽略这些命令的错误。</li>
+<li><code>ExecStartPre</code>：启动当前服务单元之前执行的程序，若前面有个<code>-</code>符号，表示忽略这些命令的错误。</li>
+<li><code>ExecStartPost</code>：启动当前服务单元之后执行的程序，若前面有个<code>-</code>符号，表示忽略这些命令的错误。</li>
+<li><code>ExecReload</code>：重载当前服务单元时执行的程序。</li>
+<li><code>ExecStop</code>：停止当前服务单元时执行的程序，默认发送SIGTERM，也就是<code>kill -15</code>，然后等待90秒后再发送SIGKILL。</li>
+<li><code>ExecStopPost</code>：停止当前服务之后执行的命令。</li>
+<li>不存在<code>ExecStopPre</code>，但是可以通过写多个<code>ExecStop</code>来达到类似的目的。</li>
+<li><code>Restart</code>：启用 Manager 对象对服务单元的状态监视，并在单元发生特定的状态变化时触发启动作业。可能的值包括<code>always</code>（无条件触发）、<code>on-success</code>（在主进程退出码正常时触发）、<code>on-failure</code>（在主进程退出码不正常时触发）、<code>on-abnormal</code>（在主进程由于看门狗超时或被 systemd 强制杀死时才触发）、<code>on-abort</code>（在主进程被 systemd 强制杀死时才触发）、<code>on-watchdog</code>（在主进程由于看门狗超时被强制杀死时才触发）。<ul>
+<li><code>SuccessExitStatus</code>：设置视为正常退出的退出码。</li>
+<li><code>RestartSec</code>：触发启动作业间隔的秒数。</li>
+</ul>
+</li>
+<li><code>TimeoutSec</code>：同时设置<code>TimeoutStartSec</code>和<code>TimeoutStopSec</code>。<ul>
+<li><code>TimeoutStartSec</code>：执行当前服务的启动作业时，超时的秒数。</li>
+<li><code>TimeoutStopSec</code>：执行当前服务的停止作业时，发送 SIGKILL 之前等待的秒数。</li>
+</ul>
+</li>
+<li><code>Environment</code>：指定环境变量。<ul>
+<li><code>EnvironmentFile</code>：指定加载一个包含服务所需的环境变量的列表的文件，文件中的每一行都是一个环境变量的定义。</li>
+</ul>
+</li>
+<li><code>WorkingDirectory</code>：指定服务的工作目录。</li>
+<li><code>RootDirectory</code>：指定服务进程的根目录。如果配置了这个参数，服务将无法访问指定目录及其子目录以外的任何文件。</li>
+<li><code>User</code>：指定启动进程的用户。</li>
+<li><code>Group</code>：指定启动进程的用户组。</li>
+<li><code>DynamicUser=yes</code>：运行服务时使用动态分配的用户和用户组，停止服务时该用户也随之删除，这是旧的<code>User=nobody</code>的替代与新规范，更加安全。</li>
+<li><code>MountFlags</code>：服务的 Mount Namespace 配置，会影响进程上下文中挂载点的信息，即服务是否会继承主机上已有挂载点，以及如果服务运行执行了挂载或卸载设备的操作，是否会真实地在主机上产生效果。可选值为<code>shared</code>、<code>slaved</code>或<code>private</code>：<ul>
+<li><code>shared</code>：服务与主机共用一个 Mount Namespace，继承主机挂载点，且服务挂载或卸载设备会真实地反映到主机上。</li>
+<li><code>slave</code>：服务使用独立的 Mount Namespace，它会继承主机挂载点，但服务对挂载点的操作只有在自己的 Namespace 内生效，不会反映到主机上。</li>
+<li><code>private</code>：服务使用独立的 Mount Namespace，它在启动时没有任何任何挂载点，服务对挂载点的操作也不会反映到主机上。</li>
+</ul>
+</li>
+<li><code>ExitType=</code>：判断服务单元结束，发生活动状态变化的情况。可选值有<code>main</code>和<code>cgroup</code>。<ul>
+<li>在多数情况下，这也是停止作业执行完成的标志，因为停止作业在单元发生活动状态变化后，才会完成并返回作业结果。只有<code>KillMode=none</code>的服务单元不受该配置项的影响，<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/service.c#L3893">因为它们的停止作业中没有信号参与，也不会触发<code>SIGCHLD</code>信号，因此该配置项对其无影响</a>。</li>
+<li>如果设为<code>main</code>（默认值），那么在服务的主进程（如果存在）退出后，认为服务单元已经结束，systemd 会负责清理该服务单元的 CGroup 中残留的进程。也就是说，一旦主进程退出，服务单元的活动状态就会发生改变。</li>
+<li>如果设为<code>cgroup</code>，那么在服务的 CGroup 下的所有进程都退出后，才会认为服务单元已经结束。也就是说，只有在 CGroup 下的所有进程都退出后，服务单元的活动状态才会发生改变（在大部分情况下，相当于推迟了活动状态变化的触发时刻）。</li>
+<li>该配置项不能和<code>Type=oneshot</code>一起使用，因为后者在定义上只能使用<code>ExitType=main</code>，显式设置<code>ExitType=cgroup</code>会导致无法执行启动作业。</li>
+<li>如果服务<strong>没有主进程</strong>（<code>Type=forking</code> + <code>GuessMainPID=no</code> + 不设置<code>PIDFile=</code>），那么该配置项即使配置为<code>ExitType=main</code>也没有意义，<a target="_blank" rel="noopener" href="https://github.com/systemd/systemd/blob/main/src/core/service.c#L2349">实际行为总是<code>ExitType=cgroup</code></a>。</li>
+<li>需要注意的是，单元活动状态改变的目标和该配置项没有关系，对于存在主进程的服务单元来说，单元活动状态改变的目标仅仅和主进程的退出状态有关系：如果主进程正常退出，那么单元结束时最终的活动状态就是<code>inactive</code>，如果主进程非正常退出，那么最终的活动状态就是<code>failed</code>，这和主进程何时退出没有关系（即使<code>ExitType=cgroup</code>，而且最后一个退出的进程不是主进程，也不影响这一结论）。而对于没有主进程的服务单元来说，那么除非启动作业执行失败，否则单元结束时的最终活动状态无论如何也不会是<code>failed</code>。</li>
+</ul>
+</li>
+</ul>
+<h1 id="怎么选Type"><a href="#怎么选Type" class="headerlink" title="怎么选Type"></a>怎么选Type</h1><p>从纯粹的业务协作与平台职责边界来看，任何一个挂入 systemd 的业务单元，都必须回答两个正交问题：</p>
+<ol>
+<li><strong>谁来判定业务就绪并放行载荷</strong>？<ul>
+<li><strong>平台主权（OS 原语推断）</strong>：平台对业务的内部进展<strong>完全致盲</strong>，按机械规则盲放，只盯着操作系统的内核动作：例如，只要进程被拉起（<code>fork</code> 或 <code>execve</code> 成功），就乐观地判定启动作业完成（<code>JOB_DONE</code>），立刻放行下游；后续也仅凭物理进程的生死来机械映射状态。</li>
+<li><strong>业务主权（控制反转、信号驱动）</strong>：平台拉起后，挂起在 <code>activating</code> 状态阻塞下游，<strong>必须等待业务侧主动交出“目标已达成”的反向信号</strong>（任务退出并交出退出码 <code>0</code>，或是服务通过特定机制推送就绪态），平台才放行下游，并按契约语义接管后续状态流转（包括固化状态或重载状态）。</li>
+</ul>
+</li>
+<li><strong>载荷本身是什么形态</strong>？<ul>
+<li><strong>瞬态动作（交付“事实”）</strong>：业务本质是一次性的状态变更动作（刷参数、建目录、跑批处理），进程跑完必然消亡，不存在持续驻留的物理进程载体。</li>
+<li><strong>常驻守护（交付“在线”）</strong>：业务本质是持续响应请求的服务节点，进程必须与上下游并发常驻，单元的活跃状态与存活的守护进程实时共生。</li>
+</ul>
+</li>
+</ol>
+<p>将这两个正交轴交叉，systemd 的所有用法会坍缩为<strong>四大工程物种</strong>：</p>
+<table>
+<thead>
+<tr>
+<th align="left">状态轴 \ 放行轴</th>
+<th align="left">平台主权</th>
+<th align="left">业务主权</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>瞬态动作模型</strong></td>
+<td align="left"><strong>摆烂</strong>：<code>Type=simple / exec</code> + 短脚本</td>
+<td align="left"><strong>同步批处理任务</strong>：<code>Type=oneshot</code> (+ <code>RemainAfterExit=yes</code>)</td>
+</tr>
+<tr>
+<td align="left"><strong>常驻守护模型</strong></td>
+<td align="left"><strong>乐观托管守护（现代业务基本盘）</strong>：<code>Type=simple / exec</code> + 常驻进程</td>
+<td align="left"><strong>契约感知守护</strong>：<code>Type=forking / dbus / notify / notify-reload</code></td>
+</tr>
+</tbody></table>
+<ol>
+<li><code>Type=simple/exec</code> + 短脚本<ul>
+<li><strong>业务语义</strong>：“射后不理”（Fire-and-Forget）。平台把脚本拉起的一瞬间就宣告启动成功并放行下游；脚本自己跑完退出后，平台按“进程死则状态亡”的机械规则，直接把单元置回 <code>inactive (dead)</code>，不留任何活跃状态。</li>
+<li>这是一个<strong>高危操作</strong>：尽管语法合法，但它会导致 systemd <strong>启动作业的判定与实际执行结果彻底脱节</strong>，哪怕脚本报错退出，启动作业仍然会判定为成功（直到进程死后，单元才在后台异步转为 <code>failed</code>），同时还会丧失对下游的阻塞保护。<strong>除非你非常清楚自己在做什么，否则尽量不要这么用</strong>。</li>
+</ul>
+</li>
+<li><code>Type=oneshot</code>（+ <code>RemainAfterExit=yes</code>）<ul>
+<li><strong>业务语义</strong>：嵌在服务图里的<strong>标准流水线节点</strong>。上游没有结束时（没返回 <code>0</code>），下游绝对不许动。</li>
+<li><strong>需要状态记忆时（<code>RemainAfterExit=yes</code>）</strong>：由 systemd 替业务在控制面虚构出一个 <code>active (exited)</code> 状态，既能防止重入（避免被多个下游重复触发），又能承接 <code>ExecStop=</code> 的回滚语义。</li>
+<li><strong>需要重复执行时（<code>RemainAfterExit=no</code>）</strong>：平台充当纯控制流栅栏，确保上游跑完再放行下游，跑完即抹除状态，方便后续 <code>systemd.timer</code> 周期性拉起。</li>
+</ul>
+</li>
+<li><code>Type=simple/exec</code> + 常驻进程<ul>
+<li><strong>业务语义</strong>：朴素守护进程（Naive Daemon），现代服务的标配。平台把“进程拉起”等同于“服务可用”，把“进程没死”等同于“服务健康（<code>active (running)</code>）”。</li>
+</ul>
+</li>
+<li><code>Type=forking / dbus / notify / notify-reload</code><ul>
+<li>一旦进入大型核心服务编排，“端口还没监听，下游就已经连过来，导致报错 <code>Connection Refused</code>”的竞态问题就不可接受了。在操作系统内核层面，进程完成 <code>execve()</code> 之后，到底哪一毫秒算“配置读完了、端口 <code>listen()</code> 了、缓存预热好了”，是<strong>完全盲视</strong>的。<strong>因此业务必须自己反向把内部状态推送给平台</strong>。这四个 <code>Type=</code> 根本不是并列的分类，而是<strong>解决“常驻进程如何反向推送状态”的三代历史演进方案</strong>：<ul>
+<li><strong>第一代（黑魔法）：<code>Type=forking</code> (+ <code>PIDFile</code>)<strong>。在没有专用通信协议的远古 Unix 时代，前人想出了一个极度扭曲的办法：既然只能靠 <code>exit(0)</code> 报信，那就让初始父进程充当“信使”，等初始化完成后，<code>fork</code> 出真正的服务子进程，然后</strong>父进程自杀（<code>exit(0)</code>）并留下一纸遗书（<code>PIDFile</code>）告诉平台今后去盯谁</strong>。</li>
+<li>**第二代（领域基础设施）：<code>Type=dbus</code>**。桌面与系统级 IPC 服务干脆利用业务自身的注册行为，什么时候在 D-Bus 总线上抢占了 <code>BusName</code>，平台就什么时候判定它就绪。</li>
+<li>**第三代（专用控制面套接字）：<code>Type=notify/notify-reload</code>**。彻底抛弃拓扑魔术，直接另建一条极简通信信道。业务代码保持最干净的单进程模型（和 <code>Type=exec</code> 一样），平台注入一个环境变量 <code>$NOTIFY_SOCKET</code>，真正初始化完毕后，往 <code>$NOTIFY_SOCKET</code> 推送一条 <code>READY=1</code> 即可。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<p>通过这四个象限，我们可以直接用<strong>人效工程经济学</strong>，推演出这四个象限在现实生产环境中的生态位：</p>
+<ol>
+<li><strong><code>simple/exec</code> + 常驻进程统治了 80% 以上的现代业务应用</strong>：一方面，接入 <code>Type=notify</code> 必须在代码里引入 <code>sd_notify</code> 逻辑或三方库，违背了现代软件工程追求的<strong>运行时无关性（Runtime Agnosticism）</strong>（同一份二进制制品无缝跑在本地、宿主机与容器里）；另一方面，大部分业务载荷（如 Web 服务）处于本机<strong>依赖树的末端节点</strong>，当自身不会成为其他单元的被依赖方时，向 systemd 精确同步就绪状态本身就意义不大，外部流量切入交给<strong>网关探针</strong>或<strong>客户端重连</strong>兜底即可。一正一反之下，零改造的 <code>Type=exec</code> 自然成了最省力、性价比最高的默认解。</li>
+<li><strong><code>oneshot</code>（+ <code>RemainAfterExit</code>）垄断了系统初始化与定时批处理</strong>：对于短生命周期的任务而言，<strong>Unix 原生的退出码就是天然免费的反向推送协议</strong>。任何命令与脚本无需编写一行适配代码，就能免费获得严格的串行门控与失败阻断。开启 <code>RemainAfterExit=yes</code>，还能免费成为系统底座的状态锚点，关闭则配合 <code>timer</code> 替代 Cron，达成了“零接入成本、百分百时序确定性”。</li>
+<li><strong><code>notify/notify-reload/dbus</code> 成为基础设施，而 <code>forking</code> 沦为历史遗产</strong>：处于依赖树根节点的底座软件（如数据库、网络组件、容器运行时）下游扇出极广，一旦“假就绪”就会引发整机雪崩，因此<strong>必须由少数基础设施作者承担协议侵入成本，换取海量下游用户的开箱确定性</strong>。而在具体实现上，保持单进程模型、走旁路套接字的 <code>notify</code> 全面淘汰了代码难写且极易让 systemd 猜错主进程的 <code>forking</code>。</li>
+</ol>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/systemd/" rel="tag"># systemd</a>
+              <a href="/tags/%E7%B3%BB%E7%BB%9F%E5%90%AF%E5%8A%A8/" rel="tag"># 系统启动</a>
+              <a href="/tags/Unit/" rel="tag"># Unit</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/27/Init%E7%B3%BB%E7%BB%9F%E5%8E%86%E4%BB%A3%E8%AE%B0-systemd-%E6%8A%BD%E8%B1%A1%E5%92%8C%E6%9B%B4%E5%A4%9A%E4%B8%8D%E4%B8%80%E8%87%B4%E7%9A%84%E6%8A%BD%E8%B1%A1/" rel="prev" title="Init系统历代记-systemd-抽象和更多不一致的抽象">
+                  <i class="fa fa-angle-left"></i> Init系统历代记-systemd-抽象和更多不一致的抽象
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Kwok "Molten_Armor" Guy</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/muse/" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/schemes/muse.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  
+
+
+
+
+
+
+  
+
+
+
+
+
+</body>
+</html>

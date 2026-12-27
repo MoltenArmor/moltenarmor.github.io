@@ -128,7 +128,7 @@
         <span class="site-state-item-name">分类</span>
       </div>
       <div class="site-state-item site-state-tags">
-        <span class="site-state-item-count">54</span>
+        <span class="site-state-item-count">55</span>
         <span class="site-state-item-name">标签</span>
       </div>
   </nav>
@@ -162,7 +162,7 @@
   
 
   <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://blog.icku.eu.org/2026/12/28/Init%E4%B8%8Esystemd/">
+    <link itemprop="mainEntityOfPage" href="https://blog.icku.eu.org/2026/12/28/systemd%E5%8D%95%E5%85%83%E8%AF%A6%E8%A7%A3/">
 
     <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
       <meta itemprop="image" content="/images/avatar.gif">
@@ -180,7 +180,7 @@
     </span>
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/12/28/Init%E4%B8%8Esystemd/" class="post-title-link" itemprop="url">Init与systemd</a>
+          <a href="/2026/12/28/systemd%E5%8D%95%E5%85%83%E8%AF%A6%E8%A7%A3/" class="post-title-link" itemprop="url">systemd单元详解</a>
         </h2>
 
         <div class="post-meta-container">
@@ -192,7 +192,7 @@
       <span class="post-meta-item-text">发表于</span>
       
 
-      <time title="创建时间：2026-12-28 00:47:00 / 修改时间：00:48:07" itemprop="dateCreated datePublished" datetime="2026-12-28T00:47:00+08:00">2026-12-28</time>
+      <time title="创建时间：2026-12-28 00:47:00 / 修改时间：01:28:12" itemprop="dateCreated datePublished" datetime="2026-12-28T00:47:00+08:00">2026-12-28</time>
     </span>
     <span class="post-meta-item">
       <span class="post-meta-item-icon">
@@ -214,10 +214,10 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h1 id="Initramfs"><a href="#Initramfs" class="headerlink" title="Initramfs"></a>Initramfs</h1><p>在使用initramfs的方式引导时，Linux内核会首先解包initramfs，并通过通过<code>kernel_init()</code>函数执行initramfs中的<code>/init</code>程序。这一程序会在initramfs中进行一系列的准备工作，并最终切换到真实根文件系统。</p>
+          <p>systemd 是一个事件驱动的对象管理系统。它将原始的内核资源和用户空间子系统封装为一种通用的对象类型——“单元”（Unit）。这些单元对象通过名为“作业”（Job）的<strong>传播机制</strong>进行调度，并由名为 Manager 的单例对象动态管理。Manager 负责在“事务”（Transaction）中执行作业的同类合并、循环排序和一致性检查，然后调度作业，这一阶段是引入依赖关系的主要节点。</p>
           <!--noindex-->
             <div class="post-button">
-              <a class="btn" href="/2026/12/28/Init%E4%B8%8Esystemd/#more" rel="contents">
+              <a class="btn" href="/2026/12/28/systemd%E5%8D%95%E5%85%83%E8%AF%A6%E8%A7%A3/#more" rel="contents">
                 阅读全文 &raquo;
               </a>
             </div>
